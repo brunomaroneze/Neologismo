@@ -2,7 +2,7 @@
 # compartilhados e os enviados nos e-mails continuam funcionando.
 from django.urls import path
 
-from . import painel, views
+from . import extrator, painel, views
 
 app_name = 'web'
 
@@ -15,6 +15,18 @@ urlpatterns = [
     path('minhas-palavras', views.meus_envios, name='meus_envios'),
     path('perfil', views.perfil, name='perfil'),
 
+    # Extrator de neologismos (web/extrator.py).
+    path('extrator', extrator.extrator, name='extrator'),
+    path('extrator/csv', extrator.extrator_csv, name='extrator_csv'),
+    path('extrator/descartar', extrator.extrator_descartar, name='extrator_descartar'),
+    path('extrator/arquivo', extrator.extrator_arquivo, name='extrator_arquivo'),
+    path('extrator/analises', extrator.minhas_analises, name='minhas_analises'),
+    path('extrator/analises/<int:pk>/csv', extrator.analise_baixar, name='analise_baixar'),
+    path('extrator/analises/<int:pk>/remover', extrator.analise_remover, name='analise_remover'),
+    path('extrator/descartadas', extrator.descartadas, name='extrator_descartadas'),
+    path('extrator/descartadas/<int:pk>/restaurar', extrator.descartada_restaurar,
+         name='extrator_descartada_restaurar'),
+
     # Painel do administrador (web/painel.py).
     path('admin-painel', painel.inicio, name='moderacao'),
     path('admin-painel/verbetes', painel.verbetes, name='painel_verbetes'),
@@ -24,6 +36,9 @@ urlpatterns = [
     path('admin-painel/<int:pk>/<str:acao>', painel.moderar, name='moderar'),
     path('admin-painel/detector', painel.detector, name='painel_detector'),
     path('admin-painel/detector/ignorar', painel.detector_ignorar, name='painel_detector_ignorar'),
+    path('admin-painel/detector/manter', painel.detector_manter, name='painel_detector_manter'),
+    path('admin-painel/detector/<int:pk>/restaurar', painel.detector_restaurar,
+         name='painel_detector_restaurar'),
     path('admin-painel/detector/registrar', painel.detector_registrar,
          name='painel_detector_registrar'),
     path('admin-painel/leituras', painel.leituras, name='painel_leituras'),

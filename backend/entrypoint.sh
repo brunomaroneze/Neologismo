@@ -16,6 +16,10 @@ if [ -n "$POSTGRES_HOST" ]; then
     echo "Postgres disponível."
 fi
 
+# O worker da fila do extrator (PULAR_PREPARACAO=1) sobe depois do backend e
+# não repete as migrações, o léxico nem os estáticos.
+if [ "${PULAR_PREPARACAO:-0}" != "1" ]; then
+
 # Aplica as migrações. Falhar aqui precisa derrubar o start: subir a aplicação
 # com o schema defasado causa erros 500 difíceis de diagnosticar.
 python manage.py migrate --noinput
@@ -31,6 +35,8 @@ if [ "${DEBUG:-False}" != "True" ]; then
     # Coleta os estáticos do admin e do Swagger. Não é silenciado: se o
     # collectstatic quebrar, o admin sobe sem CSS e ninguém percebe.
     python manage.py collectstatic --noinput
+fi
+
 fi
 
 exec "$@"

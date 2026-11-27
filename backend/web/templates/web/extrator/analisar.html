@@ -1,0 +1,110 @@
+{% extends 'web/base.html' %}
+
+{% block titulo %}Extrator de neologismos — Neoscópio{% endblock %}
+{% block meta %}<meta name="description" content="Cole um texto ou envie um arquivo e veja quais palavras podem ser neologismos.">{% endblock %}
+
+{% block conteudo %}
+<div class="conteiner secao">
+  <span class="rotulo">Ferramenta</span>
+  <h1 class="titulo-1">Extrator de neologismos</h1>
+  <p class="lead">Encontre num texto as palavras que não estão nos dicionários de referência e que podem ser neologismos.</p>
+
+{% if precisa_entrar %}
+  <div class="sucesso">
+    <h2 class="titulo-2">Entre para usar o extrator</h2>
+    <p>O extrator é gratuito para quem tem conta no Neoscópio. Suas análises e as palavras que você descartar ficam guardadas só para você.</p>
+    <div class="botoes">
+      <a class="botao" href="{% url 'account_login' %}?next={% url 'web:extrator' %}">Entrar</a>
+      <a class="botao botao--secundario" href="{% url 'account_signup' %}?next={% url 'web:extrator' %}">Criar conta</a>
+    </div>
+  </div>
+{% else %}
+  {% include 'web/extrator/_abas.html' %}
+
+  <div class="extrator__entradas">
+    <form class="cartao detector__form" method="post" action="{% url 'web:extrator' %}" novalidate>
+      {% csrf_token %}
+      <h2 class="cartao__titulo">Colar um texto</h2>
+      <p class="conta-texto">Cole uma notícia, uma postagem ou a transcrição de um vídeo. Cada candidato aparece destacado no texto, com a classe gramatical e uma sugestão de processo de formação.</p>
+      <div class="campo">
+        <label class="campo__rotulo" for="texto">Texto</label>
+        <textarea class="entrada" id="texto" name="texto" rows="9" maxlength="{{ max_caracteres }}" required placeholder="Cole aqui o texto a analisar…">{{ texto }}</textarea>
+        <p class="campo__ajuda">Até {{ max_caracteres|floatformat:"0g" }} caracteres por análise.</p>
+      </div>
+      {% if user.is_staff %}
+        <div class="campo">
+          <label class="campo__rotulo" for="fonte">Fonte <span class="campo__opcional">(opcional)</span></label>
+          <input class="entrada" id="fonte" name="fonte" maxlength="200" value="{{ fonte }}" placeholder="Ex.: Folha de S.Paulo, 12 mar. 2026">
+          <p class="campo__ajuda">Vai junto como fonte da abonação quando você registrar um candidato.</p>
+        </div>
+      {% endif %}
+      <div class="acoes"><button class="botao" type="submit">Analisar texto</button></div>
+    </form>
+
+    <form class="cartao detector__form" method="post" action="{% url 'web:extrator_arquivo' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      <h2 class="cartao__titulo">Enviar um arquivo</h2>
+      <p class="conta-texto">Para textos longos: envie um arquivo .txt de até {{ max_caracteres_arquivo|floatformat:"0g" }} caracteres (cerca de 100 páginas). A análise é feita em segundo plano e você recebe um e-mail quando a planilha (CSV) estiver pronta.</p>
+      <div class="campo">
+        <label class="campo__rotulo" for="arquivo">Arquivo de texto (.txt)</label>
+        <input class="entrada entrada--arquivo" id="arquivo" name="arquivo" type="file" accept=".txt,text/plain" required>
+      </div>
+      <div class="acoes"><button class="botao botao--secundario" type="submit">Enviar arquivo</button></div>
+    </form>
+  </div>
+
+  {% if resultado %}
+    <section class="secao detector__resultado" id="candidatos" aria-labelledby="titulo-candidatos">
+      <div class="painel__barra">
+        <h2 class="titulo-2" id="titulo-candidatos">{{ resultado.candidatos|length }} candidato{{ resultado.candidatos|length|pluralize }}</h2>
+        <p class="nota">{{ resultado.total_palavras }} palavras analisadas · {{ resultado.novos|length }} ainda fora do Neoscópio</p>
+        {% if resultado.candidatos %}<a class="botao botao--discreto botao--pequeno" href="{% url 'web:extrator_csv' %}">Baixar planilha (CSV)</a>{% endif %}
+      </div>
+
+      <div class="cartao detector__texto" aria-label="Texto analisado, com os candidatos destacados">{% for trecho, chave in resultado.trechos %}{% if chave %}<mark class="detector__marca" title="Candidato a neologismo">{{ trecho }}</mark>{% else %}{{ trecho }}{% endif %}{% endfor %}</div>
+
+      {% if resultado.candidatos %}
+        <ul class="lista detector__lista">
+          {% for c in resultado.candidatos %}
+            <li class="item{% if c.registrado %} item--registrado{% endif %}">
+              <div class="item__topo">
+                <h3 class="item__titulo">{{ c.palavra }}</h3>
+                {% if c.registrado %}
+                  <a class="situacao situacao--aprovado" href="{% url 'web:verbete' c.registrado.pk %}">Já está no Neoscópio</a>
+                {% endif %}
+              </div>
+              <p class="item__meta">
+                {{ c.classe }}{% if c.lema and c.lema != c.palavra %} · lema: {{ c.lema }}{% endif %}
+                {% if c.ocorrencias > 1 %} · {{ c.ocorrencias }} ocorrências{% endif %}
+              </p>
+              <p class="detector__processo">
+                Processo sugerido: <strong>{{ c.processo }}</strong>
+                <span class="detector__confianca{% if c.confianca < 0.5 %} detector__confianca--baixa{% endif %}" title="Confiança do classificador">{{ c.confianca_pct }}%</span>
+              </p>
+              <blockquote class="citacao"><p>{{ c.frase }}</p></blockquote>
+              {% if not c.registrado %}
+                <div class="item__acoes">
+                  {% if user.is_staff %}
+                    <a class="botao botao--pequeno" href="{% url 'web:painel_detector_registrar' %}?palavra={{ c.palavra|urlencode }}&amp;classe={{ c.classe|urlencode }}&amp;processo={{ c.processo|urlencode }}&amp;frase={{ c.frase|urlencode }}&amp;fonte={{ fonte|urlencode }}">Registrar</a>
+                  {% endif %}
+                  <form method="post" action="{% url 'web:extrator_descartar' %}">
+                    {% csrf_token %}<input type="hidden" name="palavra" value="{{ c.palavra }}">
+                    <button class="botao botao--discreto botao--pequeno" type="submit" title="{% if user.is_staff %}Some das análises de todos os usuários{% else %}Some só das suas análises{% endif %}">Não é neologismo</button>
+                  </form>
+                </div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="vazio"><p class="vazio__titulo">Nenhum candidato encontrado</p><p>Todas as palavras do texto estão no léxico de referência.</p></div>
+      {% endif %}
+      <p class="nota">
+        A sugestão de processo vem de um classificador treinado com os neologismos que a equipe já validou. Abaixo de 50% de confiança, confira com atenção.
+        {% if user.is_staff %}Como você é da equipe, "Não é neologismo" tira a palavra das análises de todos os usuários.{% else %}"Não é neologismo" tira a palavra só das suas análises.{% endif %}
+      </p>
+    </section>
+  {% endif %}
+{% endif %}
+</div>
+{% endblock %}

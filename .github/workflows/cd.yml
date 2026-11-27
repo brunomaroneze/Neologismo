@@ -255,7 +255,7 @@ jobs:
           }
 
           echo "--> Baixando as imagens"
-          compose pull backend
+          compose pull backend worker
 
           echo "--> Subindo"
           compose up -d --remove-orphans

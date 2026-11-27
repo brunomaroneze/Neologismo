@@ -1,0 +1,20 @@
+Olá, {{ analise.usuario.username }}.
+{% if concluida %}
+O arquivo "{{ analise.nome_arquivo }}" foi analisado pelo extrator de
+neologismos: {{ analise.total_candidatos }} candidato{{ analise.total_candidatos|pluralize }} em {{ analise.total_palavras }} palavras.
+
+Baixe a planilha (CSV) em:
+{{ url_analises }}
+
+Ela fica disponível por 30 dias.
+{% else %}
+Não conseguimos analisar o arquivo "{{ analise.nome_arquivo }}". {{ analise.erro }}
+
+Tente enviá-lo de novo ou divida o texto em partes menores:
+{{ url_analises }}
+{% endif %}
+--
+Neoscópio — banco de neologismos
+{{ site_url }}
+Você recebeu este e-mail porque enviou um arquivo ao extrator do Neoscópio.
+Este endereço não recebe respostas.

@@ -1,15 +1,23 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from neologismo.models import Neologismo
 
-from .analise import analisar, formas_para_conferir
+from . import fila
+from .analise import analisar, blocos, formas_para_conferir
 from .classificador import classificador
-from .models import PalavraIgnorada, PalavraLexico
+from .exportacao import _seguro, gerar_csv
+from .models import AnaliseArquivo, PalavraDescartada, PalavraIgnorada, PalavraLexico
 
 Usuario = get_user_model()
+BOM = '﻿'
 SENHA = 'SenhaBemForte123'
 
 # Léxico mínimo: as palavras comuns do texto de teste (o real tem 480 mil).
@@ -100,34 +108,259 @@ class AnaliseTests(TestCase):
         self.assertEqual(candidatos['emojificação'].registrado, existente)
         self.assertIsNone(candidatos['chatgptização'].registrado)
 
+    def test_descarte_pessoal_vale_so_para_o_dono(self):
+        leitora = Usuario.objects.create_user('leitora', password=SENHA)
+        outra = Usuario.objects.create_user('outra', password=SENHA)
+        PalavraDescartada.objects.create(usuario=leitora, palavra='tankava')
+
+        self.assertNotIn('tankava', {c.palavra for c in analisar(TEXTO, usuario=leitora).candidatos})
+        self.assertIn('tankava', {c.palavra for c in analisar(TEXTO, usuario=outra).candidatos})
+        self.assertIn('tankava', {c.palavra for c in analisar(TEXTO).candidatos})
+
+    def test_texto_longo_em_blocos_guarda_todas_as_frases(self):
+        texto = '\n'.join([TEXTO] * 200)  # ≈ 60 mil caracteres, 3+ blocos
+
+        resultado = analisar(texto, limite=len(texto), com_trechos=False)
+        candidato = next(c for c in resultado.candidatos if c.palavra == 'emojificação')
+
+        self.assertEqual(candidato.ocorrencias, 200)
+        self.assertEqual(len(candidato.frases), 1)  # a mesma frase, sem repetir
+        self.assertEqual(resultado.trechos, [])
+
+
+class BlocosTests(SimpleTestCase):
+    def test_refaz_o_texto_e_respeita_o_tamanho(self):
+        texto = ('Uma frase qualquer. ' * 30 + '\n') * 40
+        partes = list(blocos(texto, tamanho=1000))
+
+        self.assertEqual(''.join(partes), texto)
+        self.assertTrue(all(len(p) <= 1000 for p in partes))
+        # Corta na quebra de linha, não no meio da frase.
+        self.assertTrue(all(p.endswith('\n') for p in partes[:-1]))
+
+    def test_texto_sem_espaco_corta_no_limite(self):
+        partes = list(blocos('x' * 2500, tamanho=1000))
+        self.assertEqual([len(p) for p in partes], [1000, 1000, 500])
+
+
+class ExportacaoTests(TestCase):
+    def setUp(self):
+        PalavraLexico.objects.bulk_create(PalavraLexico(palavra=p) for p in LEXICO)
+
+    def test_csv_no_formato_do_detector_antigo(self):
+        conteudo = gerar_csv(analisar(TEXTO, com_trechos=False))
+        linhas = conteudo.lstrip(BOM).splitlines()
+
+        self.assertTrue(conteudo.startswith(BOM))
+        self.assertEqual(linhas[0].split(';')[:4], ['neologismo', 'lema', 'classe_gramatical', 'processo_sugerido'])
+        linha = next(li for li in linhas if li.startswith('emojificação;'))
+        self.assertIn('A <emojificação> das conversas', linha)
+
+    def test_celula_que_parece_formula_e_neutralizada(self):
+        self.assertEqual(_seguro('=HYPERLINK("x")'), "'=HYPERLINK(\"x\")")
+        self.assertEqual(_seguro('normal'), 'normal')
+
+
+class ExtratorTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        PalavraLexico.objects.bulk_create(PalavraLexico(palavra=p) for p in LEXICO)
+        self.moderadora = Usuario.objects.create_user('moderadora', password=SENHA, is_staff=True)
+        self.leitora = Usuario.objects.create_user('leitora', email='leitora@exemplo.com', password=SENHA)
+
+    def test_visitante_ve_convite_para_entrar(self):
+        resposta = self.client.get(reverse('web:extrator'))
+        self.assertContains(resposta, 'Entre para usar o extrator')
+
+        resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO})
+        self.assertRedirects(resposta, f"{reverse('account_login')}?next={reverse('web:extrator')}",
+                             fetch_redirect_response=False)
+
+    def test_usuario_comum_analisa_e_baixa_csv(self):
+        self.client.login(username='leitora', password=SENHA)
+
+        resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO}, follow=True)
+        self.assertContains(resposta, 'chatgptização')
+        self.assertContains(resposta, '<mark class="detector__marca"', html=False)
+        self.assertNotContains(resposta, '>Registrar<', html=False)
+
+        planilha = self.client.get(reverse('web:extrator_csv'))
+        self.assertEqual(planilha['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn('chatgptização', planilha.content.decode('utf-8'))
+
+    def test_usuario_comum_descarta_so_para_si(self):
+        self.client.login(username='leitora', password=SENHA)
+        self.client.post(reverse('web:extrator'), {'texto': TEXTO})
+
+        self.client.post(reverse('web:extrator_descartar'), {'palavra': 'tankava'})
+
+        self.assertTrue(PalavraDescartada.objects.filter(usuario=self.leitora, palavra='tankava').exists())
+        self.assertFalse(PalavraIgnorada.objects.filter(palavra='tankava').exists())
+        resposta = self.client.get(reverse('web:extrator') + '?resultado=1')
+        self.assertNotIn('tankava', {c.palavra for c in resposta.context['resultado'].candidatos})
+
+    def test_restaurar_descarte_pessoal(self):
+        descarte = PalavraDescartada.objects.create(usuario=self.leitora, palavra='tankava')
+        de_outra = PalavraDescartada.objects.create(usuario=self.moderadora, palavra='tankava')
+        self.client.login(username='leitora', password=SENHA)
+
+        url_alheia = reverse('web:extrator_descartada_restaurar', args=[de_outra.pk])
+        self.assertEqual(self.client.post(url_alheia).status_code, 404)
+        self.client.post(reverse('web:extrator_descartada_restaurar', args=[descarte.pk]))
+
+        self.assertFalse(PalavraDescartada.objects.filter(pk=descarte.pk).exists())
+
+    def test_equipe_descarta_para_todos(self):
+        self.client.login(username='moderadora', password=SENHA)
+        self.client.post(reverse('web:extrator'), {'texto': TEXTO})
+
+        self.client.post(reverse('web:extrator_descartar'), {'palavra': 'tankava'})
+
+        ignorada = PalavraIgnorada.objects.get(palavra='tankava')
+        self.assertEqual(ignorada.marcada_por, self.moderadora)
+        self.assertEqual(ignorada.origem, PalavraIgnorada.EQUIPE)
+
+    def test_enviar_arquivo_entra_na_fila(self):
+        self.client.login(username='leitora', password=SENHA)
+        arquivo = SimpleUploadedFile('noticia.txt', TEXTO.encode('cp1252', errors='ignore'))
+
+        resposta = self.client.post(reverse('web:extrator_arquivo'), {'arquivo': arquivo})
+
+        self.assertRedirects(resposta, reverse('web:minhas_analises'))
+        analise = AnaliseArquivo.objects.get()
+        self.assertEqual(analise.usuario, self.leitora)
+        self.assertEqual(analise.situacao, AnaliseArquivo.PENDENTE)
+        self.assertIn('emojificação', analise.texto)  # cp1252 decodificado
+
+    def test_arquivo_invalido_e_recusado(self):
+        self.client.login(username='leitora', password=SENHA)
+        for nome, conteudo in (('planilha.csv', b'a;b'), ('vazio.txt', b'   '),
+                               ('grande.txt', b'palavra ' * 40_000)):
+            self.client.post(reverse('web:extrator_arquivo'),
+                             {'arquivo': SimpleUploadedFile(nome, conteudo)})
+        self.assertFalse(AnaliseArquivo.objects.exists())
+
+    def test_limite_de_arquivos_na_fila(self):
+        for i in range(fila.MAX_NA_FILA_POR_USUARIO):
+            AnaliseArquivo.objects.create(usuario=self.leitora, nome_arquivo=f'{i}.txt', texto='x')
+        self.client.login(username='leitora', password=SENHA)
+
+        self.client.post(reverse('web:extrator_arquivo'),
+                         {'arquivo': SimpleUploadedFile('mais.txt', b'texto')})
+
+        self.assertEqual(AnaliseArquivo.objects.count(), fila.MAX_NA_FILA_POR_USUARIO)
+
+    def test_so_o_dono_baixa_a_analise(self):
+        analise = AnaliseArquivo.objects.create(
+            usuario=self.leitora, nome_arquivo='noticia.txt',
+            situacao=AnaliseArquivo.CONCLUIDA, csv=BOM + 'neologismo\r\n',
+        )
+        self.client.login(username='moderadora', password=SENHA)
+        self.assertEqual(self.client.get(reverse('web:analise_baixar', args=[analise.pk])).status_code, 404)
+
+        self.client.login(username='leitora', password=SENHA)
+        resposta = self.client.get(reverse('web:analise_baixar', args=[analise.pk]))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn('neologismos_noticia.csv', resposta['Content-Disposition'])
+
+
+class FilaTests(TestCase):
+    def setUp(self):
+        PalavraLexico.objects.bulk_create(PalavraLexico(palavra=p) for p in LEXICO)
+        self.leitora = Usuario.objects.create_user('leitora', email='leitora@exemplo.com', password=SENHA)
+
+    def test_processa_gera_csv_apaga_texto_e_avisa(self):
+        PalavraDescartada.objects.create(usuario=self.leitora, palavra='tankava')
+        analise = AnaliseArquivo.objects.create(usuario=self.leitora, nome_arquivo='noticia.txt', texto=TEXTO)
+
+        self.assertEqual(fila.processar_fila(), 1)
+
+        analise.refresh_from_db()
+        self.assertEqual(analise.situacao, AnaliseArquivo.CONCLUIDA)
+        self.assertEqual(analise.texto, '')
+        self.assertIn('chatgptização', analise.csv)
+        self.assertNotIn('tankava', analise.csv)  # descarte pessoal da dona
+        self.assertGreater(analise.total_candidatos, 0)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ['leitora@exemplo.com'])
+        self.assertIn('/extrator/analises', mail.outbox[0].body)
+
+    def test_interrompida_volta_para_a_fila_e_desiste_depois(self):
+        analise = AnaliseArquivo.objects.create(
+            usuario=self.leitora, nome_arquivo='pesado.txt', texto=TEXTO,
+            situacao=AnaliseArquivo.PROCESSANDO, tentativas=fila.MAX_TENTATIVAS,
+        )
+
+        self.assertEqual(fila.reabrir_interrompidas(), 1)
+        fila.processar_fila()
+
+        analise.refresh_from_db()
+        self.assertEqual(analise.situacao, AnaliseArquivo.ERRO)
+        self.assertEqual(analise.texto, '')
+
+    def test_apaga_as_vencidas(self):
+        velha = AnaliseArquivo.objects.create(usuario=self.leitora, nome_arquivo='velha.txt')
+        AnaliseArquivo.objects.filter(pk=velha.pk).update(
+            criada_em=timezone.now() - timedelta(days=fila.DIAS_GUARDADA + 1),
+        )
+        AnaliseArquivo.objects.create(usuario=self.leitora, nome_arquivo='nova.txt')
+
+        self.assertEqual(fila.apagar_vencidas(), 1)
+        nomes = list(AnaliseArquivo.objects.values_list('nome_arquivo', flat=True))
+        self.assertEqual(nomes, ['nova.txt'])
+
 
 class PainelDetectorTests(TestCase):
     def setUp(self):
         cache.clear()
         PalavraLexico.objects.bulk_create(PalavraLexico(palavra=p) for p in LEXICO)
         self.moderadora = Usuario.objects.create_user('moderadora', password=SENHA, is_staff=True)
-        self.leitora = Usuario.objects.create_user('leitora', password=SENHA)
+        self.leitoras = [Usuario.objects.create_user(f'leitora{i}', password=SENHA) for i in range(3)]
 
     def test_so_a_equipe_usa(self):
-        self.client.login(username='leitora', password=SENHA)
+        self.client.login(username='leitora0', password=SENHA)
         self.assertEqual(self.client.get(reverse('web:painel_detector')).status_code, 403)
 
-    def test_analisar_e_ver_candidatos(self):
+    def test_palavras_da_versao_antiga_estao_na_lista_geral(self):
+        self.assertGreaterEqual(PalavraIgnorada.objects.filter(origem=PalavraIgnorada.LEGADO).count(), 600)
+
+    def test_sugestao_aparece_com_descartes_de_varios_usuarios(self):
+        for leitora in self.leitoras:
+            PalavraDescartada.objects.create(usuario=leitora, palavra='tankava')
+        PalavraDescartada.objects.create(usuario=self.leitoras[0], palavra='sozinha')
         self.client.login(username='moderadora', password=SENHA)
 
-        resposta = self.client.post(reverse('web:painel_detector'), {'texto': TEXTO, 'fonte': 'Jornal X'}, follow=True)
+        resposta = self.client.get(reverse('web:painel_detector'))
 
-        self.assertContains(resposta, 'chatgptização')
-        self.assertContains(resposta, 'Processo sugerido')
-        self.assertContains(resposta, '<mark class="detector__marca"', html=False)
+        self.assertEqual([s['palavra'] for s in resposta.context['sugestoes']], ['tankava'])
 
-    def test_marcar_como_nao_neologismo(self):
+    def test_confirmar_sugestao(self):
         self.client.login(username='moderadora', password=SENHA)
-        self.client.post(reverse('web:painel_detector'), {'texto': TEXTO})
 
         self.client.post(reverse('web:painel_detector_ignorar'), {'palavra': 'tankava'})
 
-        self.assertTrue(PalavraIgnorada.objects.filter(palavra='tankava', marcada_por=self.moderadora).exists())
+        ignorada = PalavraIgnorada.objects.get(palavra='tankava')
+        self.assertEqual(ignorada.origem, PalavraIgnorada.SUGESTAO)
+        self.assertEqual(ignorada.marcada_por, self.moderadora)
+
+    def test_manter_sugestao_tira_da_lista_de_sugestoes(self):
+        for leitora in self.leitoras:
+            PalavraDescartada.objects.create(usuario=leitora, palavra='tankava')
+        self.client.login(username='moderadora', password=SENHA)
+
+        self.client.post(reverse('web:painel_detector_manter'), {'palavra': 'tankava'})
+
+        self.assertEqual(list(self.client.get(reverse('web:painel_detector')).context['sugestoes']), [])
+        # Os descartes pessoais continuam valendo para quem os fez.
+        self.assertEqual(PalavraDescartada.objects.filter(palavra='tankava').count(), 3)
+
+    def test_restaurar_palavra_da_lista_geral(self):
+        ignorada = PalavraIgnorada.objects.create(palavra='tankava', marcada_por=self.moderadora)
+        self.client.login(username='moderadora', password=SENHA)
+
+        self.client.post(reverse('web:painel_detector_restaurar', args=[ignorada.pk]))
+
+        self.assertFalse(PalavraIgnorada.objects.filter(pk=ignorada.pk).exists())
 
     def test_registrar_cria_neologismo_com_abonacao(self):
         self.client.login(username='moderadora', password=SENHA)
@@ -143,3 +376,5 @@ class PainelDetectorTests(TestCase):
         self.assertEqual(novo.status, Neologismo.APROVADO)
         self.assertEqual(novo.autor, self.moderadora)
         self.assertEqual(novo.contextos.get().fonte, 'Jornal X')
+
+

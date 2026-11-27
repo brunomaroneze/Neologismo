@@ -5,11 +5,18 @@ Pipeline (adaptado do neologism_detector):
 1. spaCy (pt_core_news_sm) separa palavras, frases, classe gramatical e
    entidades; só substantivos, adjetivos e verbos viram candidatos, e nomes
    próprios ficam de fora.
-2. Cada palavra é procurada no léxico (≈480 mil formas dicionarizadas), na
-   forma escrita, no lema e sem pronome enclítico ("fazê-lo" -> "fazer").
-3. O que não está no léxico nem foi marcado como "não é neologismo" pela
-   moderação é candidato. Os que já existem no banco aparecem como tal.
+2. Cada palavra é procurada no léxico, na forma escrita, no lema e sem
+   pronome enclítico ("fazê-lo" -> "fazer"). O léxico junta a lista do
+   neologism_detector (≈480 mil formas) e o VOLP da ABL (lemas, mais os
+   gentílicos tirados dos topônimos).
+3. O que não está no léxico nem foi marcado como "não é neologismo" é
+   candidato. A marcação da equipe (PalavraIgnorada) vale para todos; a de um
+   usuário comum (PalavraDescartada), só para ele. Os que já existem no banco
+   aparecem como tal.
 4. O classificador sugere o processo de formação.
+
+Textos longos (arquivos TXT) são analisados em blocos de até MAX_CARACTERES,
+cortados em quebra de parágrafo ou fim de frase.
 
 A consulta ao Dicio.com.br do projeto original (raspagem do site, uma
 requisição por palavra) não foi trazida: é lenta e depende de um site de
@@ -20,12 +27,17 @@ import re
 import threading
 from dataclasses import dataclass, field
 
+from django.db.models.functions import Lower
+
 from neologismo.models import Neologismo
 
 from .classificador import classificador
-from .models import PalavraIgnorada, PalavraLexico
+from .models import PalavraDescartada, PalavraIgnorada, PalavraLexico
 
+# Análise na tela; também é o tamanho de cada bloco de um texto longo.
 MAX_CARACTERES = 20_000
+# Arquivo TXT, analisado em segundo plano.
+MAX_CARACTERES_ARQUIVO = 300_000
 CLASSES_CANDIDATAS = {'NOUN': 'Substantivo', 'ADJ': 'Adjetivo', 'VERB': 'Verbo'}
 ENTIDADES_IGNORADAS = {'PER', 'LOC', 'ORG', 'MISC'}
 FINAIS_ENCLITICOS = [
@@ -84,6 +96,7 @@ class Candidato:
     lema: str
     classe: str
     frase: str
+    frases: list = field(default_factory=list)
     ocorrencias: int = 1
     processo: str = ''
     confianca: float = 0.0
@@ -105,11 +118,28 @@ class Resultado:
         return [c for c in self.candidatos if not c.registrado]
 
 
-def analisar(texto):
-    texto = texto[:MAX_CARACTERES]
-    doc = carregar_nlp()(texto)
+def blocos(texto, tamanho=MAX_CARACTERES):
+    """Corta o texto em pedaços de até `tamanho`, sem partir frases ao meio.
 
-    # 1. Filtra os tokens que podem ser neologismos.
+    Prefere a última quebra de linha do pedaço, depois o último fim de frase,
+    depois o último espaço. Juntos, os pedaços refazem o texto exato.
+    """
+    while len(texto) > tamanho:
+        corte = texto.rfind('\n', 0, tamanho) + 1
+        if corte < tamanho // 2:
+            corte = max(texto.rfind(sinal, 0, tamanho) for sinal in ('. ', '! ', '? ')) + 2
+        if corte < tamanho // 2:
+            corte = texto.rfind(' ', 0, tamanho) + 1
+        if corte <= 0:
+            corte = tamanho
+        yield texto[:corte]
+        texto = texto[corte:]
+    if texto:
+        yield texto
+
+
+def _possiveis(doc):
+    """Tokens que podem ser neologismos e o total de palavras do documento."""
     possiveis = []
     total = 0
     for token in doc:
@@ -129,53 +159,96 @@ def analisar(texto):
             continue
         lema = NAO_LETRA.sub('', token.lemma_.lower())
         possiveis.append((token, palavra, lema, formas_para_conferir(palavra, lema)))
+    return possiveis, total
 
-    # 2. Uma consulta só ao léxico e às palavras ignoradas, para o texto todo.
-    todas = set().union(*(formas for *_, formas in possiveis)) if possiveis else set()
+
+def palavras_conhecidas(formas, usuario=None):
+    """Das `formas`, as que estão no léxico ou foram descartadas.
+
+    As descartadas pela equipe valem para todos; as de um usuário, só para ele.
+    """
+    if not formas:
+        return set()
     conhecidas = set()
     for modelo in (PalavraLexico, PalavraIgnorada):
         conhecidas |= set(
-            modelo.objects.filter(palavra__in=todas).values_list('palavra', flat=True)
+            modelo.objects.filter(palavra__in=formas).values_list('palavra', flat=True)
+        )
+    if usuario is not None and usuario.is_authenticated:
+        conhecidas |= set(
+            PalavraDescartada.objects.filter(usuario=usuario, palavra__in=formas)
+            .values_list('palavra', flat=True)
+        )
+    return conhecidas
+
+
+def analisar(texto, usuario=None, limite=MAX_CARACTERES, com_trechos=True):
+    """Candidatos a neologismo do texto (até `limite` caracteres).
+
+    `com_trechos=False` dispensa o texto marcado, que só serve para a tela.
+    """
+    texto = texto[:limite]
+    nlp = carregar_nlp()
+    candidatos = {}
+    trechos = []
+    total = 0
+
+    for bloco in blocos(texto):
+        doc = nlp(bloco)
+
+        # 1. Filtra os tokens que podem ser neologismos.
+        possiveis, palavras_no_bloco = _possiveis(doc)
+        total += palavras_no_bloco
+
+        # 2. Uma consulta só ao léxico e aos descartes, para o bloco todo.
+        conhecidas = palavras_conhecidas(
+            set().union(*(formas for *_, formas in possiveis)), usuario,
         )
 
-    # 3. Agrupa os candidatos por palavra.
-    candidatos = {}
-    marcados = {}
-    for token, palavra, lema, formas in possiveis:
-        if formas & conhecidas:
-            continue
-        marcados[token.i] = palavra
-        if palavra in candidatos:
-            candidatos[palavra].ocorrencias += 1
-            continue
-        candidatos[palavra] = Candidato(
-            palavra=palavra,
-            lema=lema or palavra,
-            classe=CLASSES_CANDIDATAS.get(token.pos_, 'Substantivo'),
-            frase=token.sent.text.strip(),
-        )
+        # 3. Agrupa os candidatos por palavra, com todas as frases em que aparecem.
+        marcados = {}
+        for token, palavra, lema, formas in possiveis:
+            if formas & conhecidas:
+                continue
+            marcados[token.i] = palavra
+            frase = token.sent.text.strip()
+            candidato = candidatos.get(palavra)
+            if candidato:
+                candidato.ocorrencias += 1
+                if frase not in candidato.frases:
+                    candidato.frases.append(frase)
+                continue
+            candidatos[palavra] = Candidato(
+                palavra=palavra,
+                lema=lema or palavra,
+                classe=CLASSES_CANDIDATAS.get(token.pos_, 'Substantivo'),
+                frase=frase,
+                frases=[frase],
+            )
+
+        # 4. Texto em trechos, com os candidatos marcados (o template escapa tudo).
+        if com_trechos:
+            for token in doc:
+                trechos.append((token.text, marcados.get(token.i)))
+                if token.whitespace_:
+                    trechos.append((token.whitespace_, None))
 
     # Os que já estão no banco aparecem com o link para o verbete.
-    registrados = {}
-    for neologismo in Neologismo.objects.filter(
-        titulo__iregex=r'^(' + '|'.join(re.escape(p) for p in candidatos) + r')$'
-    ) if candidatos else []:
-        registrados.setdefault(neologismo.titulo.lower(), neologismo)
-
     lista = list(candidatos.values())
+    chaves = {c.palavra for c in lista} | {c.lema for c in lista}
+    registrados = {}
+    if chaves:
+        for neologismo in Neologismo.objects.annotate(
+            titulo_min=Lower('titulo'),
+        ).filter(titulo_min__in=chaves):
+            registrados.setdefault(neologismo.titulo_min, neologismo)
+
     for candidato, (processo, confianca) in zip(
         lista, classificador.sugerir([c.palavra for c in lista]), strict=True,
     ):
         candidato.processo = processo
         candidato.confianca = confianca
         candidato.registrado = registrados.get(candidato.palavra) or registrados.get(candidato.lema)
-
-    # 4. Texto em trechos, com os candidatos marcados (o template escapa tudo).
-    trechos = []
-    for token in doc:
-        trechos.append((token.text, marcados.get(token.i)))
-        if token.whitespace_:
-            trechos.append((token.whitespace_, None))
 
     lista.sort(key=lambda c: (c.registrado is not None, -c.ocorrencias, c.palavra))
     return Resultado(candidatos=lista, trechos=_juntar(trechos), total_palavras=total)

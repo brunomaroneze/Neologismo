@@ -1177,6 +1177,10 @@ textarea.entrada { min-height: 7rem; resize: vertical; line-height: 1.5; }
 .detector__processo { margin: 0 0 0.75rem; font-size: 0.92rem; color: var(--tinta-2); }
 .detector__confianca { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--veu-forte); color: var(--ameixa); }
 .detector__confianca--baixa { background: var(--ceu-veu); color: var(--tinta-2); }
+.extrator__entradas { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; margin-bottom: 1rem; }
+.extrator__entradas .detector__form { max-width: none; }
+@media (max-width: 52rem) { .extrator__entradas { grid-template-columns: minmax(0, 1fr); } }
+.entrada--arquivo { padding: 0.6rem; cursor: pointer; }
 .item--registrado { border-left-color: var(--ceu); opacity: 0.85; }
 
 /* --- Assistente (Pamola) ---------------------------------------------------------- */

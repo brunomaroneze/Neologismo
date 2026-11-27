@@ -21,3 +21,7 @@ services:
     # `always` garante que o `up` use a imagem do registry e não recompile a
     # partir do `build:` herdado do compose de produção.
     pull_policy: always
+
+  worker:
+    image: "${IMAGEM_BACKEND:?defina IMAGEM_BACKEND, ex. ghcr.io/dono/repo-backend:sha-abc123}"
+    pull_policy: always

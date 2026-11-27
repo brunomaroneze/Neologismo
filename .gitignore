@@ -27,3 +27,5 @@ Thumbs.db
 
 # --- Caddy (certificados emitidos em dev local) ---
 caddy_data/
+
+neologism_detector/
