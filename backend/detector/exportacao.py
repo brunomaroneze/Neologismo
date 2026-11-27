@@ -50,3 +50,23 @@ def gerar_csv(resultado):
                 _destacar(frase, c.palavra),
             )])
     return saida.getvalue()
+
+
+COLUNAS_FICHAS = [
+    'palavra', 'classe_gramatical', 'processo_formacao', 'definicao', 'abonacao', 'fonte',
+    'guardada_em',
+]
+
+
+def gerar_csv_fichas(fichas):
+    """As fichas pessoais de um usuário, no mesmo formato (`;`, UTF-8 com BOM)."""
+    saida = io.StringIO()
+    saida.write('\ufeff')
+    escritor = csv.writer(saida, delimiter=';', lineterminator='\r\n')
+    escritor.writerow(COLUNAS_FICHAS)
+    for f in fichas:
+        escritor.writerow([_seguro(v) for v in (
+            f.palavra, f.classe_gramatical, f.processo_formacao, f.definicao, f.abonacao,
+            f.fonte, f.criada_em.strftime('%Y-%m-%d'),
+        )])
+    return saida.getvalue()

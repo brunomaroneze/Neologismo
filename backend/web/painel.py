@@ -605,11 +605,13 @@ def detector_registrar(request):
             novo.save()
             if frase:
                 Contexto.objects.create(neologismo=novo, citacao=frase, fonte=fonte)
-            if 'aprovar' in request.POST:
+            # Publicar direto é só para administradores; o moderador envia
+            # para validação, e um administrador aprova na fila do painel.
+            if 'aprovar' in request.POST and e_administrador(request.user):
                 moderacao.aprovar(novo, request.user)
                 messages.success(request, f'"{novo.titulo}" foi registrado e publicado.')
             else:
-                messages.success(request, f'"{novo.titulo}" foi registrado e aguarda moderação.')
+                messages.success(request, f'"{novo.titulo}" foi enviado para validação.')
         return redirect(f"{reverse('web:extrator')}?resultado=1#candidatos")
 
     return render(request, 'web/painel/detector_registrar.html', _contexto(

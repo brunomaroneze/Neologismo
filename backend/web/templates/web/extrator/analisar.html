@@ -83,7 +83,9 @@
               {% if not c.registrado %}
                 <div class="item__acoes">
                   {% if user.is_staff %}
-                    <a class="botao botao--pequeno" href="{% url 'web:painel_detector_registrar' %}?palavra={{ c.palavra|urlencode }}&amp;classe={{ c.classe|urlencode }}&amp;frase={{ c.frase|urlencode }}&amp;fonte={{ fonte|urlencode }}">Registrar</a>
+                    <a class="botao botao--pequeno" href="{% url 'web:painel_detector_registrar' %}?palavra={{ c.palavra|urlencode }}&amp;classe={{ c.classe|urlencode }}&amp;frase={{ c.frase|urlencode }}&amp;fonte={{ fonte|urlencode }}">Registrar no Neoscópio</a>
+                  {% else %}
+                    <a class="botao botao--pequeno" href="{% url 'web:ficha_nova' %}?palavra={{ c.palavra|urlencode }}&amp;classe={{ c.classe|urlencode }}&amp;frase={{ c.frase|urlencode }}">Guardar na minha lista</a>
                   {% endif %}
                   <form method="post" action="{% url 'web:extrator_descartar' %}">
                     {% csrf_token %}<input type="hidden" name="palavra" value="{{ c.palavra }}">

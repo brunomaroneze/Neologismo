@@ -167,3 +167,32 @@ class AnaliseArquivo(models.Model):
     def nome_csv(self):
         base = self.nome_arquivo.rsplit('.', 1)[0] or 'analise'
         return f'neologismos_{base}.csv'
+
+
+class FichaPessoal(models.Model):
+    """Candidato que um usuário guardou na lista própria, a partir do extrator.
+
+    Não entra no banco do Neoscópio nem é vista por mais ninguém: serve ao
+    trabalho do próprio usuário, que baixa a lista em CSV. Fica guardada até
+    ele a apagar (ou até a conta ser excluída).
+    """
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='fichas',
+    )
+    palavra = models.CharField(max_length=100)
+    classe_gramatical = models.CharField(max_length=50, blank=True)
+    processo_formacao = models.CharField(max_length=100, blank=True)
+    definicao = models.TextField(max_length=2000, blank=True)
+    abonacao = models.TextField(max_length=3000, blank=True)
+    fonte = models.CharField(max_length=200, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+    atualizada_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['palavra', '-criada_em']
+        verbose_name = 'ficha pessoal'
+        verbose_name_plural = 'fichas pessoais'
+
+    def __str__(self):
+        return f'{self.palavra} ({self.usuario})'

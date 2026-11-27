@@ -21,15 +21,17 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from detector.analise import MAX_CARACTERES, MAX_CARACTERES_ARQUIVO, analisar
-from detector.exportacao import gerar_csv
+from detector.exportacao import gerar_csv, gerar_csv_fichas
 from detector.fila import DIAS_GUARDADA, MAX_NA_FILA_POR_USUARIO
 from detector.models import (
     MIN_OCORRENCIAS_CORPUS,
     AnaliseArquivo,
+    FichaPessoal,
     PalavraDescartada,
     PalavraIgnorada,
 )
 
+from .forms import FichaForm
 from .limites import excedeu
 
 CHAVE_TEXTO = 'detector_texto'
@@ -229,3 +231,79 @@ def descartada_restaurar(request, pk):
     descarte.delete()
     messages.success(request, f'"{descarte.palavra}" volta a aparecer nas suas análises.')
     return redirect('web:extrator_descartadas')
+
+
+# --- Lista pessoal (fichas) ---------------------------------------------------
+#
+# O usuário comum guarda os candidatos que lhe interessam, com os dados que
+# quiser preencher, e baixa a lista em CSV. Nada disso entra no banco do
+# Neoscópio nem é visto por outra pessoa.
+
+# Teto de fichas por conta: evita que uma conta use o banco como depósito.
+MAX_FICHAS_POR_USUARIO = 5000
+
+
+@login_required
+@require_GET
+def fichas(request):
+    return render(request, 'web/extrator/fichas.html', {
+        'fichas': FichaPessoal.objects.filter(usuario=request.user),
+        'max_fichas': MAX_FICHAS_POR_USUARIO,
+    })
+
+
+@login_required
+def ficha(request, pk=None):
+    """Nova ficha (com os dados do candidato na querystring) ou edição de uma."""
+    existente = get_object_or_404(FichaPessoal, pk=pk, usuario=request.user) if pk else None
+    iniciais = {} if existente else {
+        'palavra': request.GET.get('palavra', '')[:100],
+        'classe_gramatical': request.GET.get('classe', '')[:50],
+        'abonacao': request.GET.get('frase', '')[:3000],
+        'fonte': request.GET.get('fonte', '')[:200],
+    }
+    form = FichaForm(request.POST or None, instance=existente, initial=iniciais)
+
+    if request.method == 'POST':
+        if existente is None:
+            total = FichaPessoal.objects.filter(usuario=request.user).count()
+            if total >= MAX_FICHAS_POR_USUARIO:
+                messages.error(
+                    request,
+                    f'Sua lista chegou a {MAX_FICHAS_POR_USUARIO} fichas. '
+                    'Baixe o CSV e apague as que não usa mais.',
+                )
+                return redirect('web:fichas')
+            if excedeu(request, 'ficha'):
+                messages.error(request, 'Muitas fichas em pouco tempo. Tente daqui a pouco.')
+                return redirect('web:fichas')
+        if form.is_valid():
+            nova = form.save(commit=False)
+            nova.usuario = request.user
+            nova.save()
+            messages.success(request, f'"{nova.palavra}" está na sua lista.')
+            if existente is None and request.POST.get('voltar_ao_extrator'):
+                return redirect(f"{reverse('web:extrator')}?resultado=1#candidatos")
+            return redirect('web:fichas')
+
+    return render(request, 'web/extrator/ficha.html', {
+        'form': form, 'ficha': existente,
+    })
+
+
+@login_required
+@require_POST
+def ficha_remover(request, pk):
+    existente = get_object_or_404(FichaPessoal, pk=pk, usuario=request.user)
+    existente.delete()
+    messages.success(request, f'"{existente.palavra}" saiu da sua lista.')
+    return redirect('web:fichas')
+
+
+@login_required
+@require_GET
+def fichas_csv(request):
+    return _csv(
+        gerar_csv_fichas(FichaPessoal.objects.filter(usuario=request.user)),
+        'minhas_fichas_neoscopio.csv',
+    )

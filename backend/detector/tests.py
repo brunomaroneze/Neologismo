@@ -16,6 +16,7 @@ from .classificador import classificador
 from .exportacao import _seguro, gerar_csv
 from .models import (
     AnaliseArquivo,
+    FichaPessoal,
     PalavraAtestada,
     PalavraDescartada,
     PalavraIgnorada,
@@ -421,20 +422,106 @@ class PainelDetectorTests(TestCase):
 
         self.assertFalse(PalavraIgnorada.objects.filter(pk=ignorada.pk).exists())
 
-    def test_registrar_cria_neologismo_com_abonacao(self):
+    VERBETE = {
+        'titulo': 'chatgptização', 'classe_gramatical': 'Substantivo',
+        'tipologia': 'derivação sufixal', 'definicao': 'Uso do ChatGPT na produção de textos.',
+        'contexto_uso': '', 'elaborado_por': '', 'tags': '',
+        'citacao': 'A chatgptização da escrita virou tema.', 'fonte': 'Jornal X',
+    }
+
+    def test_moderador_envia_para_validacao_mesmo_pedindo_publicacao(self):
         self.client.login(username='moderadora', password=SENHA)
 
-        self.client.post(reverse('web:painel_detector_registrar'), {
-            'titulo': 'chatgptização', 'classe_gramatical': 'Substantivo',
-            'tipologia': 'derivação sufixal', 'definicao': 'Uso do ChatGPT na produção de textos.',
-            'contexto_uso': '', 'elaborado_por': '', 'tags': '',
-            'citacao': 'A chatgptização da escrita virou tema.', 'fonte': 'Jornal X', 'aprovar': '1',
-        })
+        pagina = self.client.get(reverse('web:painel_detector_registrar'))
+        self.assertContains(pagina, 'Enviar para validação')
+        self.assertNotContains(pagina, 'Publicar no Neoscópio')
+
+        # Mesmo forjando o botão de publicar, o verbete fica pendente.
+        self.client.post(reverse('web:painel_detector_registrar'), {**self.VERBETE, 'aprovar': '1'})
 
         novo = Neologismo.objects.get(titulo='chatgptização')
-        self.assertEqual(novo.status, Neologismo.APROVADO)
+        self.assertEqual(novo.status, Neologismo.PENDENTE)
         self.assertEqual(novo.autor, self.moderadora)
         self.assertEqual(novo.contextos.get().fonte, 'Jornal X')
+
+    def test_administrador_publica_direto(self):
+        Usuario.objects.create_user('professora', password=SENHA, is_admin=True)
+        self.client.login(username='professora', password=SENHA)
+
+        self.assertContains(self.client.get(reverse('web:painel_detector_registrar')),
+                            'Publicar no Neoscópio')
+        self.client.post(reverse('web:painel_detector_registrar'), {**self.VERBETE, 'aprovar': '1'})
+
+        self.assertEqual(Neologismo.objects.get(titulo='chatgptização').status, Neologismo.APROVADO)
+
+
+class FichasTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        PalavraLexico.objects.bulk_create(PalavraLexico(palavra=p) for p in LEXICO)
+        self.leitora = Usuario.objects.create_user('leitora', password=SENHA)
+        self.outra = Usuario.objects.create_user('outra', password=SENHA)
+        Usuario.objects.create_user('moderadora', password=SENHA, is_staff=True)
+
+    def test_botao_de_cada_papel_no_extrator(self):
+        self.client.login(username='leitora', password=SENHA)
+        resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO}, follow=True)
+        self.assertContains(resposta, 'Guardar na minha lista')
+        self.assertNotContains(resposta, 'Registrar no Neoscópio')
+
+        self.client.login(username='moderadora', password=SENHA)
+        resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO}, follow=True)
+        self.assertContains(resposta, 'Registrar no Neoscópio')
+        self.assertNotContains(resposta, 'Guardar na minha lista')
+
+    def test_guardar_candidato_na_lista_pessoal(self):
+        self.client.login(username='leitora', password=SENHA)
+        url = reverse('web:ficha_nova') + '?palavra=tankava&classe=Verbo&frase=Ele+tankava+o+chefe.'
+        self.assertContains(self.client.get(url), 'value="tankava"')
+
+        self.client.post(url, {
+            'palavra': 'tankava', 'classe_gramatical': 'Verbo', 'processo_formacao': 'empréstimo',
+            'definicao': 'Aguentar.', 'abonacao': 'Ele tankava o chefe.', 'fonte': 'Jornal X',
+        })
+
+        ficha = FichaPessoal.objects.get()
+        self.assertEqual((ficha.usuario, ficha.palavra), (self.leitora, 'tankava'))
+        self.assertFalse(Neologismo.objects.exists())  # nada vai para o banco do projeto
+        planilha = self.client.get(reverse('web:fichas_csv')).content.decode('utf-8')
+        self.assertIn('tankava;Verbo;empréstimo;Aguentar.;Ele tankava o chefe.;Jornal X', planilha)
+
+    def test_ficha_alheia_e_inacessivel(self):
+        ficha = FichaPessoal.objects.create(usuario=self.outra, palavra='segredo')
+        self.client.login(username='leitora', password=SENHA)
+
+        self.assertEqual(self.client.get(reverse('web:ficha', args=[ficha.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('web:ficha_remover', args=[ficha.pk])).status_code, 404)
+        self.assertNotIn('segredo', self.client.get(reverse('web:fichas_csv')).content.decode('utf-8'))
+        self.assertTrue(FichaPessoal.objects.filter(pk=ficha.pk).exists())
+
+    def test_conteudo_malicioso_nao_executa(self):
+        FichaPessoal.objects.create(
+            usuario=self.leitora, palavra='<script>alert(1)</script>',
+            definicao='=HYPERLINK("http://exemplo.com","clique")',
+        )
+        self.client.login(username='leitora', password=SENHA)
+
+        pagina = self.client.get(reverse('web:fichas'))
+        self.assertNotContains(pagina, '<script>alert(1)</script>', html=False)
+        self.assertContains(pagina, '&lt;script&gt;alert(1)&lt;/script&gt;', html=False)
+        planilha = self.client.get(reverse('web:fichas_csv')).content.decode('utf-8')
+        self.assertIn("'=HYPERLINK", planilha)  # a planilha não lê como fórmula
+
+    def test_teto_de_fichas(self):
+        from web import extrator
+        self.client.login(username='leitora', password=SENHA)
+        FichaPessoal.objects.bulk_create(
+            FichaPessoal(usuario=self.leitora, palavra=f'p{i}') for i in range(3)
+        )
+        from unittest import mock
+        with mock.patch.object(extrator, 'MAX_FICHAS_POR_USUARIO', 3):
+            self.client.post(reverse('web:ficha_nova'), {'palavra': 'mais uma'})
+        self.assertEqual(FichaPessoal.objects.filter(usuario=self.leitora).count(), 3)
 
 
 class ImportarLexicoTests(TestCase):

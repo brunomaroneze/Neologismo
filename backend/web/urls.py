@@ -24,6 +24,11 @@ urlpatterns = [
     path('extrator/analises/<int:pk>/csv', extrator.analise_baixar, name='analise_baixar'),
     path('extrator/analises/<int:pk>/remover', extrator.analise_remover, name='analise_remover'),
     path('extrator/descartadas', extrator.descartadas, name='extrator_descartadas'),
+    path('extrator/fichas', extrator.fichas, name='fichas'),
+    path('extrator/fichas/nova', extrator.ficha, name='ficha_nova'),
+    path('extrator/fichas/csv', extrator.fichas_csv, name='fichas_csv'),
+    path('extrator/fichas/<int:pk>', extrator.ficha, name='ficha'),
+    path('extrator/fichas/<int:pk>/remover', extrator.ficha_remover, name='ficha_remover'),
     path('extrator/descartadas/<int:pk>/restaurar', extrator.descartada_restaurar,
          name='extrator_descartada_restaurar'),
 

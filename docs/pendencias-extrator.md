@@ -66,6 +66,14 @@ na seção 4 do método.
 - [ ] Publicar periodicamente um instantâneo da lista de "não é neologismo"
       da equipe, para que análises antigas possam ser reproduzidas.
 
+## Banco de neologismos
+
+- [ ] Campo "Outras observações" no registro de verbetes (decidir se é
+      público ou interno da equipe) e nas fichas pessoais.
+- [ ] Levar o banco para RDF, integrado à ontologia da Morfologia
+      Construcional (branch da ontologia). Antes de mexer no modelo do
+      verbete, alinhar com esse branch para evitar conflitos de migração.
+
 ## Documentação
 
 - [ ] Publicar a descrição do método (`metodo-extrator.md`) quando o

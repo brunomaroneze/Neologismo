@@ -2,6 +2,7 @@
 <nav class="abas" aria-label="Seções do extrator">
   <a href="{% url 'web:extrator' %}" {% if nome == 'extrator' %}aria-current="page"{% endif %}>Analisar</a>
   <a href="{% url 'web:minhas_analises' %}" {% if nome == 'minhas_analises' %}aria-current="page"{% endif %}>Meus arquivos</a>
+  {% if not user.is_staff %}<a href="{% url 'web:fichas' %}" {% if nome == 'fichas' or nome == 'ficha' or nome == 'ficha_nova' %}aria-current="page"{% endif %}>Minhas fichas</a>{% endif %}
   {% if not user.is_staff %}<a href="{% url 'web:extrator_descartadas' %}" {% if nome == 'extrator_descartadas' %}aria-current="page"{% endif %}>Palavras descartadas</a>{% endif %}
   {% if user.is_staff %}<a href="{% url 'web:painel_detector' %}">Lista geral (painel)</a>{% endif %}
 </nav>
