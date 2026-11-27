@@ -1,18 +1,45 @@
 from django.conf import settings
 from django.db import models
 
+# A partir de quantas ocorrências no corpus de exclusão (2007-2019) a palavra
+# é excluída. Abaixo disso, o candidato aparece com a indicação de atestação.
+MIN_OCORRENCIAS_CORPUS = 3
+
 
 class PalavraLexico(models.Model):
-    """Palavra já dicionarizada: o que está aqui não é candidato a neologismo.
+    """Palavra do corpus de exclusão: o que está aqui não é candidato.
 
-    Carregada de detector/dados/lexico.txt.gz pelo comando importar_lexico.
+    Junta a lista do IME-USP (detector/dados/ime-usp.txt.gz) e as palavras com
+    pelo menos MIN_OCORRENCIAS_CORPUS ocorrências no corpus de exclusão
+    (detector/dados/corpus-exclusao.tsv.gz). Carregada pelo importar_lexico.
     """
 
     palavra = models.CharField(max_length=100, unique=True)
 
     class Meta:
-        verbose_name = 'palavra do léxico'
-        verbose_name_plural = 'palavras do léxico'
+        verbose_name = 'palavra do corpus de exclusão'
+        verbose_name_plural = 'palavras do corpus de exclusão'
+
+    def __str__(self):
+        return self.palavra
+
+
+class PalavraAtestada(models.Model):
+    """Palavra rara no corpus de exclusão (menos de MIN_OCORRENCIAS_CORPUS).
+
+    Não filtra: uma ou duas ocorrências entre 2007 e 2019 podem ser atestações
+    isoladas de um neologismo que só se difundiu depois (ou texto recente que
+    entrou por engano no corpus). O candidato aparece com a indicação
+    "atestada N vezes no corpus de exclusão, desde ANO".
+    """
+
+    palavra = models.CharField(max_length=100, unique=True)
+    ocorrencias = models.PositiveIntegerField()
+    primeiro_ano = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'palavra rara do corpus de exclusão'
+        verbose_name_plural = 'palavras raras do corpus de exclusão'
 
     def __str__(self):
         return self.palavra
@@ -46,11 +73,9 @@ class PalavraIgnorada(models.Model):
 
     EQUIPE = 'equipe'
     SUGESTAO = 'sugestao'
-    LEGADO = 'legado'
     ORIGENS = [
         (EQUIPE, 'Marcada pela equipe'),
         (SUGESTAO, 'Sugestão dos usuários confirmada'),
-        (LEGADO, 'Versão anterior do detector'),
     ]
 
     palavra = models.CharField(max_length=100, unique=True)

@@ -7,7 +7,7 @@
 <div class="conteiner secao">
   <span class="rotulo">Ferramenta</span>
   <h1 class="titulo-1">Extrator de neologismos</h1>
-  <p class="lead">Encontre num texto as palavras que não estão nos dicionários de referência e que podem ser neologismos.</p>
+  <p class="lead">Encontre num texto as palavras que não estão no corpus de exclusão e que, por isso, são candidatas a neologismo.</p>
 
 {% if precisa_entrar %}
   <div class="sucesso">
@@ -25,7 +25,7 @@
     <form class="cartao detector__form" method="post" action="{% url 'web:extrator' %}" novalidate>
       {% csrf_token %}
       <h2 class="cartao__titulo">Colar um texto</h2>
-      <p class="conta-texto">Cole uma notícia, uma postagem ou a transcrição de um vídeo. Cada candidato aparece destacado no texto, com a classe gramatical e uma sugestão de processo de formação.</p>
+      <p class="conta-texto">Cole uma notícia, uma postagem ou a transcrição de um vídeo. Cada candidato aparece destacado no texto, com a classe gramatical e a frase em que ocorre.</p>
       <div class="campo">
         <label class="campo__rotulo" for="texto">Texto</label>
         <textarea class="entrada" id="texto" name="texto" rows="9" maxlength="{{ max_caracteres }}" required placeholder="Cole aqui o texto a analisar…">{{ texto }}</textarea>
@@ -58,7 +58,6 @@
       <div class="painel__barra">
         <h2 class="titulo-2" id="titulo-candidatos">{{ resultado.candidatos|length }} candidato{{ resultado.candidatos|length|pluralize }}</h2>
         <p class="nota">{{ resultado.total_palavras }} palavras analisadas · {{ resultado.novos|length }} ainda fora do Neoscópio</p>
-        <p class="nota">"Consta no VOLP" indica que a ABL já registrou a palavra; ela continua aparecendo porque o VOLP vem incorporando neologismos recentes.</p>
         {% if resultado.candidatos %}<a class="botao botao--discreto botao--pequeno" href="{% url 'web:extrator_csv' %}">Baixar planilha (CSV)</a>{% endif %}
       </div>
 
@@ -73,21 +72,18 @@
                 {% if c.registrado %}
                   <a class="situacao situacao--aprovado" href="{% url 'web:verbete' c.registrado.pk %}">Já está no Neoscópio</a>
                 {% endif %}
+                {% if c.atestacao %}<span class="situacao situacao--pendente" title="Ocorrências entre 2007 e 2019 no corpus de exclusão; abaixo de {{ min_ocorrencias }}, a palavra continua como candidata">Atestada {{ c.atestacao.ocorrencias }} vez{{ c.atestacao.ocorrencias|pluralize:"es" }} no corpus de exclusão{% if c.atestacao.primeiro_ano %}, desde {{ c.atestacao.primeiro_ano }}{% endif %}</span>{% endif %}
                 {% if c.no_volp %}<span class="situacao situacao--pendente" title="A palavra consta no Vocabulário Ortográfico da Língua Portuguesa, da ABL">Consta no VOLP</span>{% endif %}
               </div>
               <p class="item__meta">
                 {{ c.classe }}{% if c.lema and c.lema != c.palavra %} · lema: {{ c.lema }}{% endif %}
-                {% if c.ocorrencias > 1 %} · {{ c.ocorrencias }} ocorrências{% endif %}
-              </p>
-              <p class="detector__processo">
-                Processo sugerido: <strong>{{ c.processo }}</strong>
-                <span class="detector__confianca{% if c.confianca < 0.5 %} detector__confianca--baixa{% endif %}" title="Confiança do classificador">{{ c.confianca_pct }}%</span>
+                {% if c.ocorrencias > 1 %} · {{ c.ocorrencias }} ocorrências neste texto{% endif %}
               </p>
               <blockquote class="citacao"><p>{{ c.frase }}</p></blockquote>
               {% if not c.registrado %}
                 <div class="item__acoes">
                   {% if user.is_staff %}
-                    <a class="botao botao--pequeno" href="{% url 'web:painel_detector_registrar' %}?palavra={{ c.palavra|urlencode }}&amp;classe={{ c.classe|urlencode }}&amp;processo={{ c.processo|urlencode }}&amp;frase={{ c.frase|urlencode }}&amp;fonte={{ fonte|urlencode }}">Registrar</a>
+                    <a class="botao botao--pequeno" href="{% url 'web:painel_detector_registrar' %}?palavra={{ c.palavra|urlencode }}&amp;classe={{ c.classe|urlencode }}&amp;frase={{ c.frase|urlencode }}&amp;fonte={{ fonte|urlencode }}">Registrar</a>
                   {% endif %}
                   <form method="post" action="{% url 'web:extrator_descartar' %}">
                     {% csrf_token %}<input type="hidden" name="palavra" value="{{ c.palavra }}">
@@ -99,14 +95,36 @@
           {% endfor %}
         </ul>
       {% else %}
-        <div class="vazio"><p class="vazio__titulo">Nenhum candidato encontrado</p><p>Todas as palavras do texto estão no léxico de referência.</p></div>
+        <div class="vazio"><p class="vazio__titulo">Nenhum candidato encontrado</p><p>Todas as palavras do texto estão no corpus de exclusão.</p></div>
       {% endif %}
       <p class="nota">
-        A sugestão de processo vem de um classificador treinado com os neologismos que a equipe já validou. Abaixo de 50% de confiança, confira com atenção.
+        Os candidatos são apenas candidatos: a decisão sobre o estatuto neológico de cada um cabe a quem analisa.
         {% if user.is_staff %}Como você é da equipe, "Não é neologismo" tira a palavra das análises de todos os usuários.{% else %}"Não é neologismo" tira a palavra só das suas análises.{% endif %}
       </p>
     </section>
   {% endif %}
 {% endif %}
+
+  <section class="secao extrator__metodo" id="como-funciona" aria-labelledby="titulo-metodo">
+    <h2 class="titulo-2" id="titulo-metodo">Como o extrator funciona</h2>
+    <p>O extrator segue o critério lexicográfico: é candidata a neologismo a palavra que não consta no corpus de exclusão. Ele aponta unidades simples ou hifenizadas; não detecta neologismos semânticos nem sintagmáticos.</p>
+    <ol class="extrator__passos">
+      <li><strong>Análise linguística.</strong> O texto é segmentado, etiquetado e lematizado pelo spaCy (modelo <code>pt_core_news_sm</code>). Só substantivos, adjetivos e verbos são considerados. Nomes de pessoas, lugares e organizações, reconhecidos pelo próprio spaCy, ficam de fora, assim como palavras com maiúscula no meio da frase, números, horas, endereços de internet e palavras com menos de três letras.</li>
+      <li><strong>Corpus de exclusão.</strong> Cada palavra é procurada na forma escrita, no lema, sem pronome enclítico e na grafia anterior ao Acordo Ortográfico em duas fontes:
+        <ul>
+          <li>a <a href="https://users.ime.usp.br/~pf/dicios/" rel="noopener">Lista de todas as palavras do português brasileiro</a>, de Paulo Feofiloff (IME-USP), preparada a partir do dicionário br.ispell de Ricardo Ueda Karpischek, sob a licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" rel="noopener">CC BY 4.0</a>;</li>
+          <li>as palavras que ocorrem {{ min_ocorrencias }} vezes ou mais no corpus de exclusão de textos jornalísticos de 2007 a 2019 (portais Veja, IstoÉ, Terra, Olhar Digital, G1, R7 e UOL; cerca de 168 milhões de palavras), descrito em JESUS, Ana Maria Ribeiro de. Neologismos formados por composição neoclássica: padrões, morfologia e crítica cultural. <em>Domínios de Lingu@gem</em>, v. 19, e019050, 2026. DOI: <a href="https://doi.org/10.14393/DLv19a2025-50" rel="noopener">10.14393/DLv19a2025-50</a>.</li>
+        </ul>
+      </li>
+      <li><strong>Descartes.</strong> Também ficam de fora as palavras que a equipe do Neoscópio marcou como "não é neologismo" ao validar resultados, e as que você mesmo descartou.</li>
+      <li><strong>Informações, sem exclusão.</strong> Três indicações acompanham os candidatos, mas não os retiram da lista:
+        <ul>
+          <li><em>Atestada N vezes no corpus de exclusão, desde ANO</em>: a palavra ocorre, mas menos de {{ min_ocorrencias }} vezes, no corpus de 2007 a 2019. Pode ser uma atestação isolada de um neologismo que só se difundiu depois.</li>
+          <li><em>Consta no VOLP</em>: a palavra está no <a href="https://www.academia.org.br/nossa-lingua/busca-no-vocabulario" rel="noopener">Vocabulário Ortográfico da Língua Portuguesa</a> da Academia Brasileira de Letras (dados coletados em 1º de novembro de 2026). A ABL vem incorporando neologismos recentes ao VOLP, por isso ele não exclui.</li>
+          <li><em>Já está no Neoscópio</em>: a palavra já tem verbete no banco do projeto.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
 </div>
 {% endblock %}

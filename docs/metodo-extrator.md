@@ -1,32 +1,36 @@
 # Extrator de neologismos do Neoscópio: método
 
 Este documento descreve o método do extrator de candidatos a neologismo do
-Neoscópio e do classificador que sugere o processo de formação de cada
-candidato. O objetivo é permitir que outros pesquisadores avaliem e
+Neoscópio. O objetivo é permitir que outros pesquisadores avaliem e
 reproduzam os resultados. Ele descreve o código da versão em que foi
 escrito. Se o código mudar, o documento precisa acompanhar.
 
-Trechos marcados com **[A PREENCHER]** dependem de informações que não
-constam no repositório.
+O método segue o de Jesus (2026), em desenvolvimento conjunto com a autora:
+
+> JESUS, Ana Maria Ribeiro de. Neologismos formados por composição
+> neoclássica: padrões, morfologia e crítica cultural. *Domínios de
+> Lingu@gem*, v. 19, e019050, 2026. DOI: 10.14393/DLv19a2025-50.
 
 Código de referência:
 
 | Parte | Arquivo |
 |---|---|
 | Filtro (pipeline de detecção) | `backend/detector/analise.py` |
-| Classificador | `backend/detector/classificador.py` |
-| Listas de palavras e dados de treino | `backend/detector/dados/` |
+| Listas de palavras | `backend/detector/dados/` |
+| Geração da lista do corpus de exclusão | `backend/detector/management/commands/gerar_lista_corpus.py` |
 | Carga das listas no banco | `backend/detector/management/commands/importar_lexico.py` |
 | Saída em CSV | `backend/detector/exportacao.py` |
 | Testes automatizados | `backend/detector/tests.py` |
 
 ## 1. Pressupostos
 
-O extrator segue o critério lexicográfico de neologia. É candidato a
-neologismo a palavra que não consta num corpus de exclusão, isto é, num
-conjunto de obras de referência que representam o léxico já
-dicionarizado. O extrator só aponta **candidatos**. A decisão sobre o
-estatuto neológico de cada um cabe ao pesquisador.
+O extrator segue o critério lexicográfico de neologia. É candidata a
+neologismo a palavra que não consta no corpus de exclusão, isto é, num
+conjunto de textos e listas que representam o léxico já em uso antes do
+período estudado. O extrator só aponta **candidatos**. A decisão sobre o
+estatuto neológico de cada um cabe ao pesquisador, segundo os critérios de
+Jesus (2026): surgimento recente, ausência do corpus de exclusão, intuição
+neológica e instabilidade sistemática.
 
 O extrator considera apenas unidades lexicais simples ou hifenizadas
 (um *token*). Não detecta neologismos sintagmáticos, semânticos nem
@@ -34,71 +38,105 @@ neologismos formados por palavras que já existem no corpus de exclusão.
 
 ## 2. Recursos
 
-### 2.1. Corpus de exclusão (léxico)
+Todas as listas estão em `backend/detector/dados/`. Cada uma fica num
+arquivo separado, para que a origem de cada palavra seja rastreável.
 
-- **Arquivo:** `backend/detector/dados/lexico.txt.gz`. Contém 479.414 formas
-  (lemas e formas flexionadas), uma por linha, em minúsculas.
-- **Origem:** [A PREENCHER: obras ou listas que compõem o léxico, edição e
-  data de cada uma, e como foram consolidadas.] O arquivo veio da versão
-  anterior do extrator (`neologism_detector`, 2025).
-- **Ortografia:** a lista é anterior ao Acordo Ortográfico de 1990. Contém,
-  por exemplo, "idéia", "vôo", "lingüista" e "antiinflamatório". A seção 3.6
-  descreve como o filtro trata isso.
-- **Tratamento na carga:** cada forma com trema também é registrada sem o
-  trema. Formas com mais de 100 caracteres são descartadas.
+### 2.1. Lista do IME-USP (filtra)
 
-### 2.2. VOLP (informação, não exclusão)
+- **Arquivo:** `ime-usp.txt.gz`, com 261.478 formas (lemas e formas
+  flexionadas), uma por linha, em minúsculas.
+- **Origem:** "Lista de todas as palavras do português brasileiro", de Paulo
+  Feofiloff (IME-USP), preparada a partir do dicionário br.ispell de Ricardo
+  Ueda Karpischek (projeto descontinuado em 2003). Foi usada a variante
+  `br-utf8.txt`, baixada de <https://users.ime.usp.br/~pf/dicios/> em 27 de
+  novembro de 2026 (página atualizada em 17 de maio de 2025).
+- **Licença:** CC BY 4.0.
+- **Ortografia:** a lista é anterior ao Acordo Ortográfico de 1990 ("idéia",
+  "vôo"), com o trema já removido pelo autor. A seção 3.6 descreve como o
+  filtro trata isso.
 
-- **Arquivo:** `backend/detector/dados/volp.txt.gz`. Contém 314.986 palavras:
-  314.819 lemas do VOLP mais 4.540 gentílicos tirados das remissões ("cf.")
-  da lista de topônimos (algumas palavras aparecem nas duas listas).
+### 2.2. Corpus de exclusão (filtra ou informa)
+
+- **Textos:** textos jornalísticos de 2007 a 2019 coletados por raspagem nos
+  portais Veja, IstoÉ, Terra, Olhar Digital, G1, R7 e UOL. São 640 arquivos
+  .txt e 168.485.934 palavras. É o corpus de exclusão de Jesus (2026). Os
+  textos não ficam no repositório; só a lista de palavras gerada a partir
+  deles.
+- **Arquivo:** `corpus-exclusao.tsv.gz`, com 704.962 formas distintas. Para
+  cada uma, registra o número de ocorrências e o primeiro ano em que aparece.
+- **Geração:** `python manage.py gerar_lista_corpus <pasta com os .zip>`.
+  - A tokenização pega sequências de letras do português, com hífen interno
+    ("ex-ministro"), e converte para minúsculas.
+  - O ano vem do nome de cada arquivo. Arquivos com ano posterior a 2019 são
+    ignorados (no corpus atual, nenhum).
+- **Uso:**
+  - formas com **3 ou mais** ocorrências entram no filtro;
+  - formas com **1 ou 2** ocorrências não filtram. O candidato aparece com a
+    indicação "atestada N vezes no corpus de exclusão, desde ANO".
+- **Justificativa do limite:** com o critério estrito (uma ocorrência basta
+  para excluir), 223 dos 609 neologismos validados nos dados do projeto
+  seriam excluídos. Exemplos: *agroboy* (1 ocorrência, Veja 2016) e
+  *bio-internet* (1, Olhar Digital 2019), que Jesus (2026) cita como
+  neologismos. Uma ou duas ocorrências podem ser atestações isoladas de uma
+  palavra que só se difundiu depois.
+
+  O limite de 3 é um parâmetro (`MIN_OCORRENCIAS_CORPUS`, em
+  `backend/detector/models.py`). Efeito de cada valor nos 609 neologismos:
+
+  | Limite | Neologismos excluídos |
+  |---:|---:|
+  | 1 | 223 |
+  | 2 | 126 |
+  | 3 | 85 |
+  | 5 | 62 |
+  | 10 | 36 |
+
+- **Problema conhecido:** parte das páginas antigas foi coletada nos anos
+  2020 junto com as barras laterais ("Mais lidas", notícias relacionadas).
+  Assim, manchetes recentes entraram em arquivos rotulados de 2007 a 2019.
+  Exemplos: menções à covid-19 em 22 arquivos; "adultização" (caso Felca,
+  2025) no arquivo G1 de 2019. O volume é pequeno (56 ocorrências de termos
+  inequivocamente recentes em 168 milhões de palavras), e o limite de 3
+  ocorrências atenua o efeito.
+
+### 2.3. VOLP (informa, não filtra)
+
+- **Arquivo:** `volp.txt.gz`, com 314.986 palavras: os lemas do VOLP mais
+  4.540 gentílicos tirados das remissões ("cf.") da lista de topônimos
+  (algumas palavras aparecem nas duas listas).
 - **Origem:** *Vocabulário Ortográfico da Língua Portuguesa*, da Academia
   Brasileira de Letras. Os dados foram coletados pela busca pública do site
-  da ABL (script `extratorvolp.py`, no branch `VOLP` do repositório),
-  concluída em 1º de novembro de 2026.
+  da ABL (script `extratorvolp.py`, branch `VOLP` do repositório), em 1º de
+  novembro de 2026.
 - **Limpeza aplicada:**
-  1. remoção das anotações entre parênteses, como timbre ("assembleia (é)")
-     e pronúncia do x ("(cs)", "(z)");
+  1. remoção das anotações entre parênteses (timbre, como "(é)"; pronúncia
+     do x, como "(cs)");
   2. remoção de pontuação nas pontas;
   3. conversão para minúsculas;
-  4. descarte das entradas com espaço (locuções);
-  5. descarte das entradas com caracteres fora do alfabeto português e do
-     hífen (por exemplo, "d'água" e "ampère").
-- **Uso:** o VOLP **não exclui** candidatos. O candidato que consta no VOLP
-  continua na lista, com a indicação "consta no VOLP".
+  4. descarte de locuções (entradas com espaço);
+  5. descarte de entradas com caracteres fora do alfabeto português e do
+     hífen.
+- **Uso:** o candidato que consta no VOLP aparece com a indicação "consta no
+  VOLP". A ABL vem incorporando neologismos recentes: 145 dos 615
+  neologismos dos dados do projeto estão no VOLP (*deepfake*, *criptoativo*,
+  *antivacina*, *autocuidado*...).
 
-  A ABL vem incorporando neologismos recentes ao VOLP. Dos 615 neologismos
-  dos dados de treino (seção 4.2), 145 (24%) estão no VOLP, entre eles
-  *deepfake*, *criptoativo*, *antivacina* e *autocuidado*. Usar o VOLP como
-  exclusão esconderia esses casos.
+### 2.4. Lista de "não é neologismo" da equipe (filtra)
 
-### 2.3. Listas de "não é neologismo"
+A tabela `PalavraIgnorada` guarda as palavras que moderadores e
+administradores marcam como falsos positivos ao validar resultados. Ela vale
+para todas as análises e começa vazia. Cada entrada registra a palavra, quem
+a marcou, quando, e a origem (marcada pela equipe ou sugestão dos usuários
+confirmada pela equipe).
 
-Além do léxico, o filtro exclui as palavras que pesquisadores marcaram como
-falsos positivos.
+Usuários sem papel na equipe têm uma lista pessoal (`PalavraDescartada`),
+que vale só para as análises deles. Quando 3 ou mais usuários descartam a
+mesma palavra, ela é oferecida à equipe como sugestão para a lista geral.
 
-- **Lista geral** (tabela `PalavraIgnorada`): vale para todas as análises.
-  Só moderadores e administradores do projeto gravam nela. Cada entrada
-  registra a palavra, quem a marcou, a data e a origem:
-  - "equipe": marcada por um membro da equipe;
-  - "sugestão": sugestão dos usuários confirmada pela equipe;
-  - "legado": veio da versão anterior.
+A lista da equipe muda com o uso. Para reproduzir uma análise, é preciso o
+conteúdo da lista na data em que ela foi feita (seção 5).
 
-  A lista começa com as 620 palavras da versão anterior
-  (`backend/detector/dados/ignoradas_legado.txt`). Essas 620 juntam dois
-  tipos de entrada, que não se pode mais separar:
-  - rejeições feitas pela equipe;
-  - palavras que a versão anterior encontrou no dicionário on-line
-    Dicio.com.br e registrou automaticamente.
-- **Lista pessoal** (tabela `PalavraDescartada`): é o que um usuário sem
-  papel na equipe descarta, e vale só para as análises dele. Quando 3 ou
-  mais usuários descartam a mesma palavra, ela é oferecida à equipe como
-  sugestão para a lista geral.
-
-O estado da lista geral muda com o uso. Para reproduzir uma análise, é
-preciso o conteúdo da lista na data em que ela foi feita (seção 6).
-
-### 2.4. Modelo de língua
+### 2.5. Modelo de língua
 
 O extrator usa o spaCy 3.8 com o modelo `pt_core_news_sm` 3.8.0. Ele faz a
 tokenização, a segmentação em frases, a etiquetagem morfossintática (classes
@@ -110,7 +148,7 @@ nomeadas (rótulos PER, LOC, ORG e MISC).
 ### 3.1. Entrada e divisão em blocos
 
 - **Texto colado:** até 20.000 caracteres. O que passar disso é ignorado,
-  e o usuário recebe um aviso.
+  com aviso ao usuário.
 - **Arquivo .txt:** até 300.000 caracteres. A codificação é detectada na
   ordem UTF-8, Windows-1252 e Latin-1, e o caractere nulo é removido.
 
@@ -121,10 +159,7 @@ bloco é feito, nesta ordem de preferência:
 3. no último espaço;
 4. no limite exato, se não houver nenhum dos anteriores.
 
-Os blocos somados reproduzem o texto original exatamente. Cada bloco é
-analisado de forma independente pelo spaCy, e os resultados são somados.
-Por isso, uma frase cortada entre dois blocos (caso raro, porque o corte
-procura quebras de parágrafo) é segmentada como duas.
+Os blocos somados reproduzem o texto original exatamente.
 
 ### 3.2. Palavras coladas
 
@@ -135,16 +170,14 @@ maiúscula e uma minúscula. A expressão regular é:
 
 `(?<=[a-záàâãéêíóôõúüç]{3})(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇ][a-záàâãéêíóôõúüç])`
 
-Com menos de três minúsculas à esquerda, a palavra fica intacta. Isso
-preserva grafias de marca como "iPhone", "eSports" e "YouTube". O espaço
-inserido só existe para a análise: o texto mostrado ao usuário é o
-original.
+Com menos de três minúsculas à esquerda, a palavra fica intacta ("iPhone",
+"eSports", "YouTube"). O espaço inserido só existe para a análise: o texto
+mostrado ao usuário é o original.
 
-Foi testada e **descartada** uma regra para palavras coladas sem
-maiúscula, que separaria uma palavra do léxico de uma palavra gramatical
-(como "atual" + "conforme"). Ela excluiria formações legítimas como
-*contraofensiva*, *paraquedas*, *segundona*, *veganos* e particípios em
--da/-do. Essas colagens continuam aparecendo como candidatos.
+As colagens sem maiúscula ("melhorainda") continuam aparecendo. Uma regra
+testada para elas (uma palavra do léxico + uma palavra gramatical) foi
+descartada, porque excluiria formações legítimas como *contraofensiva*,
+*paraquedas* e *segundona*.
 
 ### 3.3. Exclusões por tipo de token
 
@@ -169,16 +202,15 @@ O token é descartado quando:
 - tem menos de 3 letras; ou
 - sua classe gramatical não é substantivo (NOUN), adjetivo (ADJ) ou verbo
   (VERB). Isso exclui, entre outros, os nomes próprios (PROPN); ou
-- o reconhecedor de entidades o marcou como pessoa, lugar, organização ou
-  entidade diversa (PER, LOC, ORG, MISC); ou
+- o reconhecedor de entidades do spaCy o marcou como pessoa, lugar,
+  organização ou entidade diversa (PER, LOC, ORG, MISC); ou
 - começa com maiúscula e não é a primeira palavra da frase. Essa regra pega
   nomes próprios que o modelo não reconheceu.
 
 **Exceção:** derivados de nome próprio são analisados mesmo com maiúscula
 ou marcados como entidade, desde que terminem em -ismo(s), -ista(s) ou
 -ização/-izações e tenham pelo menos 4 letras antes do sufixo. Exemplos:
-"Bolsonarismo" e "lulista". O sufixo -iano ficou de fora porque gera
-muitos nomes próprios (Mariana, Adriano).
+"Bolsonarismo" e "lulista".
 
 ### 3.6. Consulta ao corpus de exclusão
 
@@ -192,32 +224,37 @@ conferir**:
    -lo, -la, -los, -las, -no, -na, -nos, -nas, -se, -lhe, -lhes, -me e -te
    (com hífen). Se a base terminar em -á, -ê, -i ou -ô, também se acrescenta
    o infinitivo correspondente: "fazê-lo" → "fazê", "fazer";
-5. a **grafia anterior ao Acordo Ortográfico** de cada forma acima, porque o
-   léxico é anterior ao Acordo. As substituições aplicadas são:
+5. a **grafia anterior ao Acordo Ortográfico** de cada forma acima, porque a
+   lista do IME é anterior ao Acordo. As substituições aplicadas são
    eia→éia, eio→éio, oia→óia, oio→óio, oic→óic, eic→éic, oid→óid, oo→ôo,
    eem→êem e remoção do hífen. Assim, "ideias" é conferida também como
-   "idéias", e "anti-inflamatório" como "antiinflamatório";
+   "idéias";
 6. todas as formas sem trema.
 
-O token é **candidato** se nenhuma dessas formas está no léxico, na lista
-geral de "não é neologismo" ou na lista pessoal de quem faz a análise.
-
-Sobre o passo 5: dos 615 neologismos dos dados de treino, só *hidro-aviões*
-passa a ser excluído (por "hidroaviões", que está no léxico). É uma variante
-gráfica, não um neologismo.
+O token é **candidato** se nenhuma dessas formas está no filtro (lista do
+IME, palavras com 3 ou mais ocorrências no corpus de exclusão, lista da
+equipe) nem na lista pessoal de quem faz a análise.
 
 ### 3.7. Agrupamento e informações adicionais
 
 - Os candidatos são agrupados pela forma normalizada. Para cada um,
-  registram-se o número de ocorrências, a classe gramatical da primeira
-  ocorrência, o lema e todas as frases distintas em que aparece.
-- **Consta no VOLP:** alguma das formas a conferir está no VOLP.
-- **Já no Neoscópio:** a forma ou o lema coincide (sem diferença de
-  maiúsculas) com o título de um verbete do banco do projeto.
-- A lista é ordenada assim: primeiro os candidatos fora do VOLP e do
-  Neoscópio, depois os que constam no VOLP e por último os que já estão no
-  Neoscópio. Dentro de cada grupo, por número de ocorrências (decrescente)
-  e depois em ordem alfabética.
+  registram-se o número de ocorrências no texto, a classe gramatical da
+  primeira ocorrência, o lema e todas as frases distintas em que aparece.
+- Três informações acompanham o candidato, sem excluí-lo. Cada uma é
+  conferida com as formas da seção 3.6:
+  - **atestada no corpus de exclusão:** número de ocorrências (1 ou 2) e
+    primeiro ano;
+  - **consta no VOLP;**
+  - **já no Neoscópio:** a forma ou o lema coincide (sem diferença de
+    maiúsculas) com o título de um verbete do banco do projeto.
+- A lista é ordenada assim:
+  1. candidatos sem nenhuma das três indicações;
+  2. os atestados no corpus de exclusão;
+  3. os que constam no VOLP;
+  4. os que já estão no Neoscópio.
+
+  Dentro de cada grupo, por ocorrências no texto (decrescente) e depois em
+  ordem alfabética.
 
 ### 3.8. Saída em CSV
 
@@ -227,203 +264,74 @@ por frase distinta de cada candidato, com estas colunas:
 - `neologismo`
 - `lema`
 - `classe_gramatical`
-- `processo_sugerido`
-- `confianca`
-- `ocorrencias`
+- `ocorrencias` (no texto analisado)
 - `no_neoscopio` (link do verbete)
 - `no_volp` (sim/não)
+- `corpus_exclusao_ocorrencias` (0, 1 ou 2)
+- `corpus_exclusao_desde` (primeiro ano)
 - `sentenca` (a palavra aparece entre `< >`)
 
 Células que começam com =, +, -, @, tabulação ou retorno de carro recebem
 um apóstrofo inicial, para não serem lidas como fórmula em planilhas.
 
-### 3.9. Comportamento num corpus real
+### 3.9. Comportamento num texto real
 
-Para dar uma ideia do comportamento, o extrator foi rodado nos primeiros
-300.000 caracteres de um corpus de notícias da revista *Veja* de 2023, usado
-só em testes locais e não distribuído. Usou-se o léxico mais as 620 palavras
-da lista legada.
+O extrator foi rodado, com as listas reais carregadas no banco, nos
+primeiros 300.000 caracteres de notícias da revista *Veja* de 2023 (período
+de estudo). O texto foi usado só em teste local e não é distribuído.
 
-- **Volume:** 46.650 palavras resultaram em 127 candidatos, 24 deles com a
-  indicação "consta no VOLP".
-- **Tempo:** cerca de 12 s num computador pessoal.
-- **Erros que persistem:**
-  - compostos hifenizados produtivos (*ex-ministro*,
-    *secretário-executivo*). Por decisão do projeto, continuam como
-    candidatos;
-  - palavras estrangeiras (*shared*, *react*);
-  - nomes de marcas e perfis em minúsculas (*gshow*);
-  - colagens sem maiúscula (*atualconforme*).
+- **Volume:** 46.650 palavras resultaram em 52 candidatos: 27 sem
+  indicações, 10 só atestados no corpus de exclusão, 7 só no VOLP e 8 com as
+  duas indicações.
+- **Tempo:** cerca de 10 s num computador pessoal. Um texto colado de 20 mil
+  caracteres leva menos de 1 s.
+- **Ruído que persiste:**
+  - colagens sem maiúscula vindas da coleta ("israelensesjornalistas",
+    "melhorainda");
+  - termos técnicos (*metilcloroisotiazolinona*, *teriparatida*);
+  - grafias erradas ("majoritaria").
 
-## 4. Classificador do processo de formação
+  Esses casos ficam para a lista de descartes da equipe.
 
-### 4.1. Rótulos
+## 4. Classificador do processo de formação (fora de uso)
 
-O classificador sugere um destes processos:
+O código (`backend/detector/classificador.py`) e os dados de treino
+(`backend/detector/dados/treino.csv`) continuam no repositório, mas o
+extrator não sugere mais o processo de formação. O classificador foi
+retirado depois desta avaliação e volta só depois de revisto.
 
-- composição neoclássica
-- derivação prefixal
-- derivação sufixal
-- empréstimo
-- formação com *splinter*
-- composição
-- sigla
-- outros
+- **Modelo:**
+  - floresta aleatória (scikit-learn 1.9; 200 árvores;
+    `class_weight='balanced'`; `random_state=42`);
+  - entrada: 79 características explícitas (prefixos, sufixos, padrões de
+    grafia estrangeira) mais n-gramas de 1 a 3 caracteres (TF-IDF, até 5.000);
+  - uma regra fixa atribui "derivação sufixal" a palavras em -ismo, -ista e
+    -ização.
+- **Dados de treino:**
+  - 615 palavras classificadas no projeto de Jesus (2026) por ela e pelos
+    demais pesquisadores;
+  - 512 delas (83,3%) são de composição neoclássica, o tema daquele estudo.
+- **Avaliação:** validação cruzada estratificada em 5 partes.
 
-Os dados de treino originais usam outros nomes, mapeados assim: "composto
-neoclássico", "derivado prefixal", "derivado sufixal", "estrangeirismo",
-"splinter", "composto", "sigla" e "outros".
+  | Configuração | Acurácia | F1 macro |
+  |---|---:|---:|
+  | Sempre "composição neoclássica" (linha de base) | 0,833 | — |
+  | Modelo sem a regra dos sufixos | 0,865 | 0,390 |
+  | Modelo com a regra dos sufixos | 0,842 | 0,386 |
 
-### 4.2. Dados de treino
-
-1. **`backend/detector/dados/treino.csv`:** 615 palavras classificadas
-   [A PREENCHER: quem classificou, em que período, com que critérios e se
-   houve dupla classificação ou concordância entre anotadores]. É derivado
-   de um formulário de classificação usado pelo projeto a partir de 2023.
-   A distribuição é muito desigual:
-
-   | Processo | Exemplos |
-   |---|---:|
-   | composição neoclássica | 512 (83,3%) |
-   | derivação prefixal | 30 |
-   | empréstimo | 24 |
-   | derivação sufixal | 23 |
-   | outros | 10 |
-   | formação com *splinter* | 8 |
-   | composição | 5 |
-   | sigla | 3 |
-
-2. **Verbetes aprovados no Neoscópio** que têm o processo de formação
-   preenchido. Entram título e processo. Só verbetes **aprovados pela
-   moderação** entram. Nada do que usuários comuns fazem no extrator
-   (descartes ou análises) entra no treino.
-
-Classes com menos de 3 exemplos no total são descartadas.
-
-### 4.3. Representação das palavras
-
-Cada palavra vira um vetor com duas partes.
-
-**Parte 1: 79 características explícitas,** herdadas da versão anterior.
-Todas são calculadas sobre a palavra em minúsculas:
-
-- presença de hífen, comprimento e proporção de vogais;
-- 14 indicadores de início, um por prefixo: pré, pós, super, mega, macro,
-  micro, anti, auto, co, des, in, re, hiper, inter;
-- 21 indicadores de final, um por sufixo: -dade(s), -ção, -ções, -agem,
-  -agens, -mento(s), -ico(s), -ica(s), -izar, -ismo(s), -eiro, -eira(s),
-  -vel, -veis, -ificar;
-- 39 indicadores de grafia estrangeira:
-  - presença das letras k, w, y;
-  - início em st, sp, sl, sm, sf, sc, sk, sh, th, ph, ch;
-  - final em q, t, p, j, h, g, f, d, c, v, b, er, or, ar, ing, est;
-  - presença de zz, th, ph, mm, gg, tt, sh, zh, ck;
-- 2 indicadores de final português: -ão, -ões.
-
-Os indicadores de prefixo testam só o início da palavra. Por isso,
-"co", "in", "re" e "des" também disparam em palavras não prefixadas.
-
-**Parte 2: n-gramas de caracteres.** É uma matriz TF-IDF de n-gramas de 1 a
-3 caracteres dentro dos limites da palavra (`analyzer='char_wb'`), com até
-5.000 n-gramas, ajustada sobre as palavras de treino.
-
-As duas partes são concatenadas.
-
-### 4.4. Modelo
-
-O modelo é uma floresta aleatória (scikit-learn 1.9, `RandomForestClassifier`)
-com estes parâmetros:
-- 200 árvores;
-- `class_weight='balanced'`, que pondera as classes pelo inverso da
-  frequência;
-- `random_state=42`;
-- demais parâmetros no padrão da biblioteca.
-
-A sugestão é a classe de maior probabilidade, e a **confiança** exibida é
-essa probabilidade.
-
-Há uma regra fixa que se sobrepõe ao modelo. Palavras sem hífen, com mais de
-6 letras e terminadas em -ismo(s), -ista(s) ou -ização/-izações recebem
-"derivação sufixal" com confiança fixa de 0,9. A regra foi introduzida
-porque o modelo classificava *bolsonarismo* como composição neoclássica.
-
-O modelo é treinado no servidor no primeiro uso e retreinado a cada 6 horas,
-para incorporar os verbetes aprovados nesse intervalo.
-
-### 4.5. Avaliação
-
-Validação cruzada estratificada em 5 partes, só com `treino.csv`
-(embaralhamento com semente 42). O vetorizador e o modelo foram ajustados
-apenas na parte de treino de cada rodada.
-
-| Configuração | Acurácia | F1 macro |
-|---|---:|---:|
-| Sempre "composição neoclássica" (linha de base) | 0,833 | — |
-| Modelo sem a regra dos sufixos | 0,865 | 0,390 |
-| Modelo com a regra dos sufixos (como em produção) | 0,842 | 0,386 |
-
-Desempenho por classe, com a regra dos sufixos:
-
-| Processo | Precisão | Cobertura | F1 | Exemplos |
-|---|---:|---:|---:|---:|
-| composição neoclássica | 0,93 | 0,93 | 0,93 | 512 |
-| derivação prefixal | 0,67 | 0,20 | 0,31 | 30 |
-| empréstimo | 0,50 | 0,62 | 0,56 | 24 |
-| derivação sufixal | 0,34 | 0,74 | 0,47 | 23 |
-| outros | 0,00 | 0,00 | 0,00 | 10 |
-| formação com *splinter* | 0,50 | 0,25 | 0,33 | 8 |
-| composição | 0,00 | 0,00 | 0,00 | 5 |
-| sigla | 1,00 | 0,33 | 0,50 | 3 |
-
-**Interpretação.**
-- O ganho do modelo sobre a linha de base é pequeno (3 pontos de acurácia).
-  Isso reflete o desequilíbrio dos dados: 83% dos exemplos são de uma única
-  classe.
-- Fora da composição neoclássica, o desempenho é fraco. Composição e
+  Fora da composição neoclássica, o desempenho é fraco. Composição e
   "outros" nunca são acertados.
-- A regra dos sufixos aumenta a cobertura de derivação sufixal (de 0,52 para
-  0,74), mas reduz a precisão. Nos dados de treino há palavras com esses
-  finais rotuladas com outros processos.
-- A sugestão deve ser tratada como **apoio à classificação manual**, não como
-  classificação. A interface avisa para conferir com atenção as sugestões
-  com menos de 50% de confiança.
 
-A avaliação não inclui os verbetes aprovados do banco, cujo número muda com
-o tempo. O script que gera esses números pode ser incluído no repositório
-(seção 6).
-
-## 5. Limitações conhecidas
-
-1. **Corpus de exclusão:** sem a documentação das fontes do léxico
-   (seção 2.1), não é possível afirmar a que estado do léxico dicionarizado
-   ele corresponde.
-2. **Dependência do etiquetador:**
-   - um erro de classe gramatical do spaCy pode excluir um neologismo
-     (por exemplo, etiquetado como advérbio) ou incluir uma forma não
-     neológica;
-   - o modelo `sm` é o menor da família.
-3. **Nomes próprios em início de frase** podem passar pelo filtro se o
-   reconhecedor de entidades não os marcar.
-4. **Lemas flexionados:** o VOLP tem só lemas. A indicação "consta no VOLP"
-   para uma forma flexionada depende de o spaCy acertar o lema.
-5. **Mudança ao longo do tempo:** a lista geral de "não é neologismo" e os
-   dados de treino do classificador (verbetes aprovados) mudam com o uso. Os
-   resultados de uma mesma análise em datas diferentes podem diferir.
-6. **Lista legada:** inclui palavras que hoje seriam consideradas
-   neologismos (por exemplo, *lulista*, *atacarejo*, *criptoativos*). A
-   equipe pode revê-las no painel.
-
-## 6. Como reproduzir
+## 5. Como reproduzir
 
 1. Use o mesmo commit do repositório. As versões das bibliotecas estão
    fixadas em `backend/requirements.txt` e `backend/requirements-modelos.txt`.
 2. Carregue as listas com `python manage.py importar_lexico`.
-3. Para uma análise idêntica a uma feita no site, também são necessários:
-   - o conteúdo da tabela `PalavraIgnorada` na data da análise;
-   - os verbetes aprovados com processo de formação na mesma data.
-
-   [A PREENCHER: decidir se o projeto publica instantâneos periódicos
-   dessas duas tabelas, por exemplo junto de cada publicação que use o
-   extrator.]
-4. Os testes automatizados em `backend/detector/tests.py` documentam, com
+3. Para refazer a lista do corpus de exclusão a partir dos textos, rode
+   `python manage.py gerar_lista_corpus <pasta com os .zip>`. Os textos são
+   do projeto de Jesus (2026).
+4. Para uma análise idêntica a uma feita no site, também é necessário o
+   conteúdo da lista de "não é neologismo" da equipe (`PalavraIgnorada`) na
+   data da análise.
+5. Os testes automatizados em `backend/detector/tests.py` documentam, com
    exemplos, o comportamento esperado de cada regra do filtro.

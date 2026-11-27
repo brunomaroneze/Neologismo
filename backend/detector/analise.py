@@ -1,29 +1,28 @@
-"""Detecção de candidatos a neologismo num texto.
-
-Pipeline (adaptado do neologism_detector):
+"""Detecção de candidatos a neologismo num texto (método: docs/metodo-extrator.md).
 
 1. spaCy (pt_core_news_sm) separa palavras, frases, classe gramatical e
    entidades; só substantivos, adjetivos e verbos viram candidatos, e nomes
-   próprios ficam de fora.
-   Antes, palavras coladas por quebra de parágrafo perdida ("abrilDa",
-   "calorAngiologista") são separadas na maiúscula interna.
-2. Cada palavra é procurada no léxico (≈480 mil formas do neologism_detector),
-   na forma escrita, no lema e sem pronome enclítico ("fazê-lo" -> "fazer").
-3. O que não está no léxico nem foi marcado como "não é neologismo" é
-   candidato. A marcação da equipe (PalavraIgnorada) vale para todos; a de um
-   usuário comum (PalavraDescartada), só para ele. Os que já existem no banco
-   aparecem como tal.
-4. O VOLP não filtra, só informa: a ABL vem incorporando neologismos recentes
-   (deepfake, criptoativo, antivacina...), e um quarto dos neologismos já
-   classificados pelo projeto consta nele.
-5. O classificador sugere o processo de formação.
+   próprios ficam de fora. Antes, palavras coladas por quebra de parágrafo
+   perdida ("abrilDa", "calorAngiologista") são separadas na maiúscula
+   interna.
+2. Cada palavra é procurada no corpus de exclusão (PalavraLexico: lista do
+   IME-USP + palavras com MIN_OCORRENCIAS_CORPUS ou mais ocorrências nos
+   textos jornalísticos de 2007 a 2019), na forma escrita, no lema, sem
+   pronome enclítico ("fazê-lo" -> "fazer") e na grafia anterior ao Acordo
+   Ortográfico ("ideia" -> "idéia").
+3. O que não está lá nem foi marcado como "não é neologismo" é candidato. A
+   marcação da equipe (PalavraIgnorada) vale para todos; a de um usuário
+   comum (PalavraDescartada), só para ele.
+4. Três informações acompanham o candidato, sem excluí-lo: se já está no
+   Neoscópio; se consta no VOLP (a ABL vem incorporando neologismos
+   recentes); e se tem atestações raras no corpus de exclusão
+   (PalavraAtestada: "atestada N vezes, desde ANO").
 
 Textos longos (arquivos TXT) são analisados em blocos de até MAX_CARACTERES,
 cortados em quebra de parágrafo ou fim de frase.
 
-A consulta ao Dicio.com.br do projeto original (raspagem do site, uma
-requisição por palavra) não foi trazida: é lenta e depende de um site de
-terceiros que não oferece essa consulta.
+O classificador do processo de formação (classificador.py) está fora do
+extrator até ser revisto e avaliado.
 """
 
 import re
@@ -35,8 +34,13 @@ from django.db.models.functions import Lower
 
 from neologismo.models import Neologismo
 
-from .classificador import classificador
-from .models import PalavraDescartada, PalavraIgnorada, PalavraLexico, PalavraVolp
+from .models import (
+    PalavraAtestada,
+    PalavraDescartada,
+    PalavraIgnorada,
+    PalavraLexico,
+    PalavraVolp,
+)
 
 # Análise na tela; também é o tamanho de cada bloco de um texto longo.
 MAX_CARACTERES = 20_000
@@ -131,15 +135,10 @@ class Candidato:
     frase: str
     frases: list = field(default_factory=list)
     ocorrencias: int = 1
-    processo: str = ''
-    confianca: float = 0.0
     registrado: Neologismo | None = None
     no_volp: bool = False
+    atestacao: PalavraAtestada | None = None
     formas: set = field(default_factory=set, repr=False)
-
-    @property
-    def confianca_pct(self):
-        return round(self.confianca * 100)
 
 
 @dataclass
@@ -311,24 +310,35 @@ def analisar(texto, usuario=None, limite=MAX_CARACTERES, com_trechos=True):
         ).filter(titulo_min__in=chaves):
             registrados.setdefault(neologismo.titulo_min, neologismo)
 
-    # O VOLP só informa (ver o passo 4 lá em cima).
+    # O VOLP e as atestações raras no corpus de exclusão só informam (passo 4).
     formas = set().union(*(c.formas for c in lista)) if lista else set()
-    no_volp = set(
-        PalavraVolp.objects.filter(palavra__in=formas).values_list('palavra', flat=True)
-    ) if formas else set()
+    no_volp = set()
+    atestadas = {}
+    if formas:
+        no_volp = set(
+            PalavraVolp.objects.filter(palavra__in=formas).values_list('palavra', flat=True)
+        )
+        atestadas = {a.palavra: a for a in PalavraAtestada.objects.filter(palavra__in=formas)}
 
-    for candidato, (processo, confianca) in zip(
-        lista, classificador.sugerir([c.palavra for c in lista]), strict=True,
-    ):
-        candidato.processo = processo
-        candidato.confianca = confianca
+    for candidato in lista:
         candidato.registrado = registrados.get(candidato.palavra) or registrados.get(candidato.lema)
         candidato.no_volp = bool(candidato.formas & no_volp)
+        candidato.atestacao = _atestacao(candidato, atestadas)
 
-    # Primeiro os que não estão em lugar nenhum; depois os do VOLP; por último
-    # os que já estão no Neoscópio.
-    lista.sort(key=lambda c: (c.registrado is not None, c.no_volp, -c.ocorrencias, c.palavra))
+    # Primeiro os que não aparecem em lugar nenhum; depois os atestados no
+    # corpus de exclusão; depois os do VOLP; por último os já no Neoscópio.
+    lista.sort(key=lambda c: (
+        c.registrado is not None, c.atestacao is not None, c.no_volp, -c.ocorrencias, c.palavra,
+    ))
     return Resultado(candidatos=lista, trechos=_juntar(trechos), total_palavras=total)
+
+
+def _atestacao(candidato, atestadas):
+    """A atestação do corpus de exclusão para o candidato (forma, depois lema)."""
+    for forma in (candidato.palavra, candidato.lema, *sorted(candidato.formas)):
+        if forma in atestadas:
+            return atestadas[forma]
+    return None
 
 
 def _juntar(trechos):

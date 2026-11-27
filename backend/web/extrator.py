@@ -8,9 +8,9 @@
 
 "Não é neologismo" depende de quem marca: a equipe (moderadores e
 administradores) tira a palavra das análises de todos; um usuário comum, só
-das dele. Os descartes dos usuários comuns não treinam o classificador nem
-mudam a lista geral; quando muitos descartam a mesma palavra, ela aparece no
-painel como sugestão para a equipe.
+das dele. Os descartes dos usuários comuns não mudam a lista geral; quando
+muitos descartam a mesma palavra, ela aparece no painel como sugestão para a
+equipe.
 """
 
 from django.contrib import messages
@@ -23,7 +23,12 @@ from django.views.decorators.http import require_GET, require_POST
 from detector.analise import MAX_CARACTERES, MAX_CARACTERES_ARQUIVO, analisar
 from detector.exportacao import gerar_csv
 from detector.fila import DIAS_GUARDADA, MAX_NA_FILA_POR_USUARIO
-from detector.models import AnaliseArquivo, PalavraDescartada, PalavraIgnorada
+from detector.models import (
+    MIN_OCORRENCIAS_CORPUS,
+    AnaliseArquivo,
+    PalavraDescartada,
+    PalavraIgnorada,
+)
 
 from .limites import excedeu
 
@@ -51,7 +56,9 @@ def extrator(request):
     if not request.user.is_authenticated:
         if request.method == 'POST':
             return redirect(f"{reverse('account_login')}?next={reverse('web:extrator')}")
-        return render(request, 'web/extrator/analisar.html', {'precisa_entrar': True})
+        return render(request, 'web/extrator/analisar.html', {
+            'precisa_entrar': True, 'min_ocorrencias': MIN_OCORRENCIAS_CORPUS,
+        })
 
     if request.method == 'POST':
         texto = request.POST.get('texto', '').replace('\x00', '').strip()
@@ -83,6 +90,7 @@ def extrator(request):
         'resultado': resultado,
         'max_caracteres': MAX_CARACTERES,
         'max_caracteres_arquivo': MAX_CARACTERES_ARQUIVO,
+        'min_ocorrencias': MIN_OCORRENCIAS_CORPUS,
     })
 
 

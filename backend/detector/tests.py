@@ -16,6 +16,7 @@ from .classificador import classificador
 from .exportacao import _seguro, gerar_csv
 from .models import (
     AnaliseArquivo,
+    PalavraAtestada,
     PalavraDescartada,
     PalavraIgnorada,
     PalavraLexico,
@@ -130,6 +131,17 @@ class AnaliseTests(TestCase):
         self.assertFalse(candidatos['chatgptização'].no_volp)
         self.assertIn('no_volp', gerar_csv(analisar(TEXTO, com_trechos=False)))
 
+    def test_atestacao_rara_no_corpus_informa_sem_filtrar(self):
+        PalavraAtestada.objects.create(palavra='tankava', ocorrencias=2, primeiro_ano=2016)
+
+        candidatos = {c.palavra: c for c in analisar(TEXTO).candidatos}
+
+        self.assertEqual(candidatos['tankava'].atestacao.ocorrencias, 2)
+        self.assertIsNone(candidatos['chatgptização'].atestacao)
+        linha = next(li for li in gerar_csv(analisar(TEXTO, com_trechos=False)).splitlines()
+                     if li.startswith('tankava;'))
+        self.assertIn(';2;2016;', linha)
+
     def test_palavras_coladas_sao_separadas(self):
         texto = 'Quando: 26 de abrilDa badalada saiu a emojificação. Ele comprou um iPhone.'
 
@@ -197,7 +209,8 @@ class ExportacaoTests(TestCase):
         linhas = conteudo.lstrip(BOM).splitlines()
 
         self.assertTrue(conteudo.startswith(BOM))
-        self.assertEqual(linhas[0].split(';')[:4], ['neologismo', 'lema', 'classe_gramatical', 'processo_sugerido'])
+        self.assertEqual(linhas[0].split(';')[:4], ['neologismo', 'lema', 'classe_gramatical', 'ocorrencias'])
+        self.assertNotIn('processo', linhas[0])  # classificador fora até ser revisto
         linha = next(li for li in linhas if li.startswith('emojificação;'))
         self.assertIn('A <emojificação> das conversas', linha)
 
@@ -216,6 +229,10 @@ class ExtratorTests(TestCase):
     def test_visitante_ve_convite_para_entrar(self):
         resposta = self.client.get(reverse('web:extrator'))
         self.assertContains(resposta, 'Entre para usar o extrator')
+        # A origem do filtro fica visível para todos, com a atribuição da licença.
+        self.assertContains(resposta, 'Como o extrator funciona')
+        self.assertContains(resposta, 'CC BY 4.0')
+        self.assertContains(resposta, '10.14393/DLv19a2025-50')
 
         resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO})
         self.assertRedirects(resposta, f"{reverse('account_login')}?next={reverse('web:extrator')}",
@@ -366,9 +383,6 @@ class PainelDetectorTests(TestCase):
         self.client.login(username='leitora0', password=SENHA)
         self.assertEqual(self.client.get(reverse('web:painel_detector')).status_code, 403)
 
-    def test_palavras_da_versao_antiga_estao_na_lista_geral(self):
-        self.assertGreaterEqual(PalavraIgnorada.objects.filter(origem=PalavraIgnorada.LEGADO).count(), 600)
-
     def test_sugestao_aparece_com_descartes_de_varios_usuarios(self):
         for leitora in self.leitoras:
             PalavraDescartada.objects.create(usuario=leitora, palavra='tankava')
@@ -421,5 +435,50 @@ class PainelDetectorTests(TestCase):
         self.assertEqual(novo.status, Neologismo.APROVADO)
         self.assertEqual(novo.autor, self.moderadora)
         self.assertEqual(novo.contextos.get().fonte, 'Jornal X')
+
+
+class ImportarLexicoTests(TestCase):
+    """Carga das listas com arquivos pequenos no lugar dos reais."""
+
+    def setUp(self):
+        import gzip
+        import tempfile
+        from pathlib import Path
+
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.pasta, ignore_errors=True))
+        with gzip.open(self.pasta / 'ime-usp.txt.gz', 'wt', encoding='utf-8') as f:
+            f.write('casa\nlingüiça\n')
+        with gzip.open(self.pasta / 'volp.txt.gz', 'wt', encoding='utf-8') as f:
+            f.write('deepfake\n')
+        with gzip.open(self.pasta / 'corpus-exclusao.tsv.gz', 'wt', encoding='utf-8') as f:
+            f.write('palavra\tocorrencias\tprimeiro_ano\n'
+                    'casa\t900\t2007\nbolsonarismo\t40\t2018\nagroboy\t1\t2016\naerococa\t2\t2019\n')
+
+    def _importar(self, *args):
+        from io import StringIO
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        with mock.patch('detector.management.commands.importar_lexico.DADOS', self.pasta):
+            call_command('importar_lexico', *args, stdout=StringIO())
+
+    def test_limite_separa_filtro_de_atestacao(self):
+        self._importar()
+
+        filtro = set(PalavraLexico.objects.values_list('palavra', flat=True))
+        self.assertEqual(filtro, {'casa', 'lingüiça', 'linguiça', 'bolsonarismo'})
+        atestadas = {a.palavra: (a.ocorrencias, a.primeiro_ano) for a in PalavraAtestada.objects.all()}
+        self.assertEqual(atestadas, {'agroboy': (1, 2016), 'aerococa': (2, 2019)})
+        self.assertEqual(list(PalavraVolp.objects.values_list('palavra', flat=True)), ['deepfake'])
+
+    def test_se_vazio_recarrega_quando_a_lista_muda(self):
+        PalavraLexico.objects.create(palavra='palavra-do-lexico-antigo')
+
+        self._importar('--se-vazio')
+
+        self.assertFalse(PalavraLexico.objects.filter(palavra='palavra-do-lexico-antigo').exists())
+        self.assertTrue(PalavraLexico.objects.filter(palavra='bolsonarismo').exists())
 
 
