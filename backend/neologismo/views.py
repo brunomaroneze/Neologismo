@@ -16,7 +16,7 @@ from rest_framework.throttling import (
 from . import consultas, moderacao
 from . import facetas as indice_facetas
 from .models import Neologismo
-from .permissions import DonoOuStaff
+from .permissions import DonoOuStaff, EhAdministrador
 from .serializers import (
     CurtidaRespostaSerializer,
     NeologismoModeracaoSerializer,
@@ -196,13 +196,13 @@ class NeologismoViewSet(viewsets.ModelViewSet):
     def dar_like(self, request, pk=None):
         return self.curtir(request, pk=pk)
 
-    # --- Moderação (somente staff) ---
+    # --- Moderação (aprovar, rejeitar e reativar: só administradores) ---
 
     def _responder(self, neologismo):
         return Response(self.get_serializer(neologismo).data)
 
     @extend_schema(request=None, responses={200: NeologismoModeracaoSerializer})
-    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=['post'], permission_classes=[EhAdministrador])
     def aprovar(self, request, pk=None):
         neologismo = moderacao.aprovar(self.get_object(), request.user)
         return self._responder(neologismo)
@@ -211,7 +211,7 @@ class NeologismoViewSet(viewsets.ModelViewSet):
         request=RejeicaoSerializer,
         responses={200: NeologismoModeracaoSerializer},
     )
-    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=['post'], permission_classes=[EhAdministrador])
     def rejeitar(self, request, pk=None):
         entrada = RejeicaoSerializer(data=request.data)
         if not entrada.is_valid():
@@ -224,7 +224,7 @@ class NeologismoViewSet(viewsets.ModelViewSet):
         return self._responder(neologismo)
 
     @extend_schema(request=None, responses={200: NeologismoModeracaoSerializer})
-    @action(detail=True, methods=['post'], permission_classes=[IsAdminUser])
+    @action(detail=True, methods=['post'], permission_classes=[EhAdministrador])
     def reativar(self, request, pk=None):
         """Volta um verbete rejeitado para aprovado."""
         neologismo = moderacao.reativar(self.get_object(), request.user)

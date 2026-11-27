@@ -300,8 +300,12 @@ class ModeracaoTests(SemThrottleMixin, APITestCase):
     @classmethod
     def setUpTestData(cls):
         cls.autor = Usuario.objects.create_user('autor', password='SenhaForte123')
+        # Aprovar, rejeitar e reativar são só para administradores.
         cls.staff = Usuario.objects.create_user(
-            'chefe', password='SenhaForte123', is_staff=True
+            'chefe', password='SenhaForte123', is_admin=True
+        )
+        cls.moderador = Usuario.objects.create_user(
+            'moderador', password='SenhaForte123', is_staff=True
         )
 
     def setUp(self):
@@ -312,6 +316,17 @@ class ModeracaoTests(SemThrottleMixin, APITestCase):
         self.client.force_authenticate(self.autor)
         resposta = self.client.post(f'/api/neologismos/{self.verbete.pk}/aprovar/')
         self.assertEqual(resposta.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_moderador_nao_aprova_rejeita_nem_reativa(self):
+        self.client.force_authenticate(self.moderador)
+        for acao, dados in (('aprovar', {}), ('rejeitar', {'motivo_rejeicao': 'Motivo qualquer.'}),
+                            ('reativar', {})):
+            resposta = self.client.post(
+                f'/api/neologismos/{self.verbete.pk}/{acao}/', dados, format='json',
+            )
+            self.assertEqual(resposta.status_code, status.HTTP_403_FORBIDDEN)
+        self.verbete.refresh_from_db()
+        self.assertEqual(self.verbete.status, Neologismo.PENDENTE)
 
     def test_staff_aprova_e_registra_quem_moderou(self):
         self.client.force_authenticate(self.staff)
@@ -589,7 +604,7 @@ class AvisoDeModeracaoTests(SemThrottleMixin, APITestCase):
             'anonimo', password='SenhaForte123'
         )
         cls.staff = Usuario.objects.create_user(
-            'chefe', email='chefe@exemplo.com', password='SenhaForte123', is_staff=True
+            'chefe', email='chefe@exemplo.com', password='SenhaForte123', is_admin=True
         )
 
     def setUp(self):

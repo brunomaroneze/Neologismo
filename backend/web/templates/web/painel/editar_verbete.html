@@ -17,7 +17,7 @@
       </div>
     {% endfor %}
     <div class="acoes">
-      {% if verbete.status != 'aprovado' %}<button class="botao" type="submit" name="aprovar" value="1">Salvar e aprovar</button>{% endif %}
+      {% if verbete.status != 'aprovado' and pode_administrar %}<button class="botao" type="submit" name="aprovar" value="1">Salvar e aprovar</button>{% endif %}
       <button class="botao {% if verbete.status != 'aprovado' %}botao--secundario{% endif %}" type="submit">Salvar</button>
       <a href="{{ voltar }}">Cancelar</a>
     </div>

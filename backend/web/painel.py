@@ -1,8 +1,10 @@
 """Painel do administrador: moderação de verbetes, usuários e equipe.
 
 Dois níveis de acesso:
-- moderação (is_staff): visão geral e fila de verbetes;
-- administração (is_admin ou superusuário): também usuários e equipe.
+- moderação (is_staff): visão geral, fila de verbetes (ver e editar) e envio
+  de verbetes para validação;
+- administração (is_admin ou superusuário): também aprova, rejeita e reativa
+  verbetes, e gerencia usuários e equipe.
 """
 
 from datetime import timedelta
@@ -152,7 +154,8 @@ def verbetes(request):
     ))
 
 
-@equipe_required
+# Aprovar, rejeitar e reativar são decisões de validação: só administradores.
+@admin_required
 @require_POST
 def moderar(request, pk, acao):
     neologismo = get_object_or_404(Neologismo, pk=pk)
@@ -177,7 +180,7 @@ def moderar(request, pk, acao):
     return redirect(voltar)
 
 
-@equipe_required
+@admin_required
 @require_POST
 def lote(request):
     voltar = _destino_seguro(request, request.POST.get('voltar'), 'web:painel_verbetes')
@@ -223,7 +226,11 @@ def editar_verbete(request, pk):
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             form.save()
-            if 'aprovar' in request.POST and neologismo.status != Neologismo.APROVADO:
+            if (
+                'aprovar' in request.POST
+                and neologismo.status != Neologismo.APROVADO
+                and e_administrador(request.user)
+            ):
                 moderacao.aprovar(neologismo, request.user)
                 messages.success(request, f'"{neologismo.titulo}" foi corrigido e publicado.')
             else:
