@@ -54,8 +54,8 @@ neologismos formados por palavras que já existem no corpus de exclusão.
   da lista de topônimos (algumas palavras aparecem nas duas listas).
 - **Origem:** *Vocabulário Ortográfico da Língua Portuguesa*, da Academia
   Brasileira de Letras. Os dados foram coletados pela busca pública do site
-  da ABL (script `extratorvolp.py`, no branch `VOLP` do repositório), em
-  [A PREENCHER: data da coleta].
+  da ABL (script `extratorvolp.py`, no branch `VOLP` do repositório),
+  concluída em 1º de novembro de 2026.
 - **Limpeza aplicada:**
   1. remoção das anotações entre parênteses, como timbre ("assembleia (é)")
      e pronúncia do x ("(cs)", "(z)");
