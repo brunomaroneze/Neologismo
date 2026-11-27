@@ -11,10 +11,16 @@ from django.utils import timezone
 from neologismo.models import Neologismo
 
 from . import fila
-from .analise import analisar, blocos, formas_para_conferir
+from .analise import analisar, blocos, formas_para_conferir, separar_coladas
 from .classificador import classificador
 from .exportacao import _seguro, gerar_csv
-from .models import AnaliseArquivo, PalavraDescartada, PalavraIgnorada, PalavraLexico
+from .models import (
+    AnaliseArquivo,
+    PalavraDescartada,
+    PalavraIgnorada,
+    PalavraLexico,
+    PalavraVolp,
+)
 
 Usuario = get_user_model()
 BOM = '﻿'
@@ -41,6 +47,13 @@ class FormasTests(TestCase):
         self.assertIn('fazer', formas_para_conferir('fazê-lo', 'fazê-lo'))
         self.assertIn('vender', formas_para_conferir('vendê-los', 'vendê-los'))
         self.assertIn('linguista', formas_para_conferir('lingüista', 'lingüista'))
+
+    def test_grafia_anterior_ao_acordo(self):
+        self.assertIn('idéias', formas_para_conferir('ideias', 'ideia'))
+        self.assertIn('vôos', formas_para_conferir('voos', 'voo'))
+        self.assertIn('heróicos', formas_para_conferir('heroicos', 'heroico'))
+        self.assertIn('antiinflamatório', formas_para_conferir('anti-inflamatório', 'anti-inflamatório'))
+        self.assertIn('crêem', formas_para_conferir('creem', 'crer'))
 
 
 class ClassificadorTests(TestCase):
@@ -108,6 +121,26 @@ class AnaliseTests(TestCase):
         self.assertEqual(candidatos['emojificação'].registrado, existente)
         self.assertIsNone(candidatos['chatgptização'].registrado)
 
+    def test_volp_informa_sem_filtrar(self):
+        PalavraVolp.objects.create(palavra='adultização')
+
+        candidatos = {c.palavra: c for c in analisar(TEXTO).candidatos}
+
+        self.assertTrue(candidatos['adultização'].no_volp)
+        self.assertFalse(candidatos['chatgptização'].no_volp)
+        self.assertIn('no_volp', gerar_csv(analisar(TEXTO, com_trechos=False)))
+
+    def test_palavras_coladas_sao_separadas(self):
+        texto = 'Quando: 26 de abrilDa badalada saiu a emojificação. Ele comprou um iPhone.'
+
+        resultado = analisar(texto)
+        palavras = {c.palavra for c in resultado.candidatos}
+
+        self.assertNotIn('abrilda', palavras)
+        self.assertIn('emojificação', palavras)
+        # Na tela, o texto continua exatamente como foi colado.
+        self.assertEqual(''.join(trecho for trecho, _ in resultado.trechos), texto)
+
     def test_descarte_pessoal_vale_so_para_o_dono(self):
         leitora = Usuario.objects.create_user('leitora', password=SENHA)
         outra = Usuario.objects.create_user('outra', password=SENHA)
@@ -141,6 +174,18 @@ class BlocosTests(SimpleTestCase):
     def test_texto_sem_espaco_corta_no_limite(self):
         partes = list(blocos('x' * 2500, tamanho=1000))
         self.assertEqual([len(p) for p in partes], [1000, 1000, 500])
+
+
+class ColagemTests(SimpleTestCase):
+    def test_separa_na_maiuscula_interna(self):
+        texto, inseridos = separar_coladas('de abrilDa badalada, calorAngiologista alerta')
+
+        self.assertEqual(texto, 'de abril Da badalada, calor Angiologista alerta')
+        self.assertEqual([texto[i] for i in inseridos], [' ', ' '])
+
+    def test_grafias_de_marca_ficam_como_estao(self):
+        for texto in ('um iPhone novo', 'os eSports', 'o YouTube', 'o McDonald', 'sem nada'):
+            self.assertEqual(separar_coladas(texto), (texto, []))
 
 
 class ExportacaoTests(TestCase):

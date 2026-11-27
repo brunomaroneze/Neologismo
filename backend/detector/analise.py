@@ -5,15 +5,18 @@ Pipeline (adaptado do neologism_detector):
 1. spaCy (pt_core_news_sm) separa palavras, frases, classe gramatical e
    entidades; só substantivos, adjetivos e verbos viram candidatos, e nomes
    próprios ficam de fora.
-2. Cada palavra é procurada no léxico, na forma escrita, no lema e sem
-   pronome enclítico ("fazê-lo" -> "fazer"). O léxico junta a lista do
-   neologism_detector (≈480 mil formas) e o VOLP da ABL (lemas, mais os
-   gentílicos tirados dos topônimos).
+   Antes, palavras coladas por quebra de parágrafo perdida ("abrilDa",
+   "calorAngiologista") são separadas na maiúscula interna.
+2. Cada palavra é procurada no léxico (≈480 mil formas do neologism_detector),
+   na forma escrita, no lema e sem pronome enclítico ("fazê-lo" -> "fazer").
 3. O que não está no léxico nem foi marcado como "não é neologismo" é
    candidato. A marcação da equipe (PalavraIgnorada) vale para todos; a de um
    usuário comum (PalavraDescartada), só para ele. Os que já existem no banco
    aparecem como tal.
-4. O classificador sugere o processo de formação.
+4. O VOLP não filtra, só informa: a ABL vem incorporando neologismos recentes
+   (deepfake, criptoativo, antivacina...), e um quarto dos neologismos já
+   classificados pelo projeto consta nele.
+5. O classificador sugere o processo de formação.
 
 Textos longos (arquivos TXT) são analisados em blocos de até MAX_CARACTERES,
 cortados em quebra de parágrafo ou fim de frase.
@@ -25,6 +28,7 @@ terceiros que não oferece essa consulta.
 
 import re
 import threading
+from bisect import bisect_left
 from dataclasses import dataclass, field
 
 from django.db.models.functions import Lower
@@ -32,7 +36,7 @@ from django.db.models.functions import Lower
 from neologismo.models import Neologismo
 
 from .classificador import classificador
-from .models import PalavraDescartada, PalavraIgnorada, PalavraLexico
+from .models import PalavraDescartada, PalavraIgnorada, PalavraLexico, PalavraVolp
 
 # Análise na tela; também é o tamanho de cada bloco de um texto longo.
 MAX_CARACTERES = 20_000
@@ -50,6 +54,17 @@ FINAIS_ENCLITICOS = [
 SUFIXOS_DE_DERIVADOS = ('ismo', 'ismos', 'ista', 'istas', 'ização', 'izações')
 HORA = re.compile(r'^\d{1,2}h(\d{2})?(min)?$')
 NAO_LETRA = re.compile(r'[^a-záàâãéêíóôõúüç\-]')
+# Acentos que o Acordo Ortográfico de 1990 tirou ("idéia" -> "ideia").
+ACENTOS_ANTERIORES = [
+    ('eia', 'éia'), ('eio', 'éio'), ('oia', 'óia'), ('oio', 'óio'),
+    ('oic', 'óic'), ('eic', 'éic'), ('oid', 'óid'), ('oo', 'ôo'), ('eem', 'êem'),
+]
+# Duas palavras coladas: 3+ minúsculas seguidas de maiúscula + minúscula
+# ("abrilDa", "dezembroApesar"). Com menos de 3 à esquerda, é grafia de marca
+# ("iPhone", "eSports") e fica como está.
+COLAGEM = re.compile(
+    r'(?<=[a-záàâãéêíóôõúüç]{3})(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇ][a-záàâãéêíóôõúüç])'
+)
 
 _nlp = None
 _trava_nlp = threading.Lock()
@@ -85,9 +100,27 @@ def formas_para_conferir(palavra, lema):
             for acentuada, infinitivo in (('á', 'ar'), ('ê', 'er'), ('i', 'ir'), ('ô', 'or')):
                 if base.endswith(acentuada):
                     formas.add(base[:-1] + infinitivo)
+    for forma in list(formas):
+        formas |= grafias_anteriores(forma)
     # O léxico ainda tem grafias com trema ("lingüista"): a importação guarda
     # também a forma sem trema, e aqui procuramos sempre sem ele.
     return {f.replace('ü', 'u') for f in formas if f}
+
+
+def grafias_anteriores(forma):
+    """Como a palavra se escrevia antes do Acordo Ortográfico de 1990.
+
+    O léxico é anterior ao Acordo: tem "idéia", "vôo" e "antiinflamatório",
+    mas não "ideia", "voo" e "anti-inflamatório", que sem isto apareceriam
+    como candidatos. (O trema já é tratado na importação do léxico.)
+    """
+    variantes = {forma}
+    for atual, antiga in ACENTOS_ANTERIORES:
+        if atual in forma:
+            variantes |= {v.replace(atual, antiga) for v in variantes}
+    if '-' in forma:
+        variantes |= {v.replace('-', '') for v in variantes}
+    return variantes - {forma}
 
 
 @dataclass
@@ -101,6 +134,8 @@ class Candidato:
     processo: str = ''
     confianca: float = 0.0
     registrado: Neologismo | None = None
+    no_volp: bool = False
+    formas: set = field(default_factory=set, repr=False)
 
     @property
     def confianca_pct(self):
@@ -136,6 +171,29 @@ def blocos(texto, tamanho=MAX_CARACTERES):
         texto = texto[corte:]
     if texto:
         yield texto
+
+
+def separar_coladas(texto):
+    """Põe um espaço entre palavras coladas; devolve o texto e onde inseriu.
+
+    As posições são as do texto novo, em ordem, para converter de volta as
+    posições dos tokens para o texto original (ver `_no_original`).
+    """
+    pontos = [m.start() for m in COLAGEM.finditer(texto)]
+    if not pontos:
+        return texto, []
+    partes = []
+    anterior = 0
+    for ponto in pontos:
+        partes.append(texto[anterior:ponto])
+        anterior = ponto
+    partes.append(texto[anterior:])
+    inseridos = [ponto + numero for numero, ponto in enumerate(pontos)]
+    return ' '.join(partes), inseridos
+
+
+def _no_original(posicao, inseridos):
+    return posicao - bisect_left(inseridos, posicao)
 
 
 def _possiveis(doc):
@@ -194,7 +252,8 @@ def analisar(texto, usuario=None, limite=MAX_CARACTERES, com_trechos=True):
     total = 0
 
     for bloco in blocos(texto):
-        doc = nlp(bloco)
+        processado, inseridos = separar_coladas(bloco)
+        doc = nlp(processado)
 
         # 1. Filtra os tokens que podem ser neologismos.
         possiveis, palavras_no_bloco = _possiveis(doc)
@@ -224,14 +283,23 @@ def analisar(texto, usuario=None, limite=MAX_CARACTERES, com_trechos=True):
                 classe=CLASSES_CANDIDATAS.get(token.pos_, 'Substantivo'),
                 frase=frase,
                 frases=[frase],
+                formas=formas,
             )
 
-        # 4. Texto em trechos, com os candidatos marcados (o template escapa tudo).
+        # 4. Texto em trechos, com os candidatos marcados (o template escapa
+        # tudo). Os trechos saem do texto original, sem os espaços inseridos
+        # entre palavras coladas.
         if com_trechos:
+            cursor = 0
             for token in doc:
-                trechos.append((token.text, marcados.get(token.i)))
-                if token.whitespace_:
-                    trechos.append((token.whitespace_, None))
+                inicio = _no_original(token.idx, inseridos)
+                fim = _no_original(token.idx + len(token.text), inseridos)
+                if inicio > cursor:
+                    trechos.append((bloco[cursor:inicio], None))
+                trechos.append((bloco[inicio:fim], marcados.get(token.i)))
+                cursor = fim
+            if cursor < len(bloco):
+                trechos.append((bloco[cursor:], None))
 
     # Os que já estão no banco aparecem com o link para o verbete.
     lista = list(candidatos.values())
@@ -243,14 +311,23 @@ def analisar(texto, usuario=None, limite=MAX_CARACTERES, com_trechos=True):
         ).filter(titulo_min__in=chaves):
             registrados.setdefault(neologismo.titulo_min, neologismo)
 
+    # O VOLP só informa (ver o passo 4 lá em cima).
+    formas = set().union(*(c.formas for c in lista)) if lista else set()
+    no_volp = set(
+        PalavraVolp.objects.filter(palavra__in=formas).values_list('palavra', flat=True)
+    ) if formas else set()
+
     for candidato, (processo, confianca) in zip(
         lista, classificador.sugerir([c.palavra for c in lista]), strict=True,
     ):
         candidato.processo = processo
         candidato.confianca = confianca
         candidato.registrado = registrados.get(candidato.palavra) or registrados.get(candidato.lema)
+        candidato.no_volp = bool(candidato.formas & no_volp)
 
-    lista.sort(key=lambda c: (c.registrado is not None, -c.ocorrencias, c.palavra))
+    # Primeiro os que não estão em lugar nenhum; depois os do VOLP; por último
+    # os que já estão no Neoscópio.
+    lista.sort(key=lambda c: (c.registrado is not None, c.no_volp, -c.ocorrencias, c.palavra))
     return Resultado(candidatos=lista, trechos=_juntar(trechos), total_palavras=total)
 
 

@@ -220,11 +220,18 @@ a frase de contexto, ou envia um arquivo `.txt` (até 300 mil caracteres) e
 recebe por e-mail o aviso de que a planilha CSV está pronta. Adaptado do
 neologism_detector, a versão anterior do projeto.
 
-- **Léxico:** a lista original (≈480 mil formas, `backend/detector/dados/lexico.txt.gz`)
-  mais o VOLP da ABL (≈315 mil lemas e gentílicos, `volp.txt.gz`), carregados
-  no banco pelo `entrypoint.sh` (`importar_lexico --se-vazio`: no primeiro
-  start carrega tudo; quando um arquivo novo entra, acrescenta só o que
-  falta). Para recarregar do zero: `python manage.py importar_lexico`.
+- **Léxico e VOLP:** o léxico (≈480 mil formas, `backend/detector/dados/lexico.txt.gz`)
+  filtra: o que está nele, inclusive na grafia anterior ao Acordo Ortográfico
+  ("idéia" vale para "ideia"), não é candidato. O VOLP da ABL (≈315 mil lemas
+  e gentílicos, `volp.txt.gz`) **não filtra**, só marca o candidato com
+  "Consta no VOLP", porque a ABL vem incorporando neologismos recentes. Os
+  dois são carregados no banco pelo `entrypoint.sh` (`importar_lexico
+  --se-vazio`: no primeiro start carrega tudo; quando uma lista nova entra,
+  acrescenta só o que falta). Para recarregar do zero:
+  `python manage.py importar_lexico`.
+- **Palavras coladas:** quebras de parágrafo perdidas na coleta de textos
+  ("abrilDa", "calorAngiologista") são separadas na maiúscula interna antes
+  da análise; o texto mostrado na tela continua o original.
 - **spaCy:** o modelo `pt_core_news_sm` está em `requirements-modelos.txt`
   (fora do `requirements.txt` porque não vem do PyPI e o pip-audit não o
   audita). Ele é carregado no primeiro uso de cada processo (≈2 s, ≈150 MB).

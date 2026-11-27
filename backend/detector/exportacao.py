@@ -15,7 +15,7 @@ from django.urls import reverse
 
 COLUNAS = [
     'neologismo', 'lema', 'classe_gramatical', 'processo_sugerido', 'confianca',
-    'ocorrencias', 'no_neoscopio', 'sentenca',
+    'ocorrencias', 'no_neoscopio', 'no_volp', 'sentenca',
 ]
 # Célula que começa com um destes vira fórmula no Excel ("injeção de CSV").
 INICIO_DE_FORMULA = ('=', '+', '-', '@', '\t', '\r')
@@ -44,6 +44,7 @@ def gerar_csv(resultado):
         for frase in c.frases or [c.frase]:
             escritor.writerow([_seguro(v) for v in (
                 c.palavra, c.lema, c.classe, c.processo, f'{c.confianca_pct}%',
-                c.ocorrencias, link, _destacar(frase, c.palavra),
+                c.ocorrencias, link, 'sim' if c.no_volp else 'não',
+                _destacar(frase, c.palavra),
             )])
     return saida.getvalue()

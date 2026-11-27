@@ -58,6 +58,7 @@
       <div class="painel__barra">
         <h2 class="titulo-2" id="titulo-candidatos">{{ resultado.candidatos|length }} candidato{{ resultado.candidatos|length|pluralize }}</h2>
         <p class="nota">{{ resultado.total_palavras }} palavras analisadas · {{ resultado.novos|length }} ainda fora do Neoscópio</p>
+        <p class="nota">"Consta no VOLP" indica que a ABL já registrou a palavra; ela continua aparecendo porque o VOLP vem incorporando neologismos recentes.</p>
         {% if resultado.candidatos %}<a class="botao botao--discreto botao--pequeno" href="{% url 'web:extrator_csv' %}">Baixar planilha (CSV)</a>{% endif %}
       </div>
 
@@ -72,6 +73,7 @@
                 {% if c.registrado %}
                   <a class="situacao situacao--aprovado" href="{% url 'web:verbete' c.registrado.pk %}">Já está no Neoscópio</a>
                 {% endif %}
+                {% if c.no_volp %}<span class="situacao situacao--pendente" title="A palavra consta no Vocabulário Ortográfico da Língua Portuguesa, da ABL">Consta no VOLP</span>{% endif %}
               </div>
               <p class="item__meta">
                 {{ c.classe }}{% if c.lema and c.lema != c.palavra %} · lema: {{ c.lema }}{% endif %}

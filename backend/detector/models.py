@@ -5,8 +5,7 @@ from django.db import models
 class PalavraLexico(models.Model):
     """Palavra já dicionarizada: o que está aqui não é candidato a neologismo.
 
-    Carregada de detector/dados/lexico.txt.gz e detector/dados/volp.txt.gz
-    pelo comando importar_lexico.
+    Carregada de detector/dados/lexico.txt.gz pelo comando importar_lexico.
     """
 
     palavra = models.CharField(max_length=100, unique=True)
@@ -14,6 +13,24 @@ class PalavraLexico(models.Model):
     class Meta:
         verbose_name = 'palavra do léxico'
         verbose_name_plural = 'palavras do léxico'
+
+    def __str__(self):
+        return self.palavra
+
+
+class PalavraVolp(models.Model):
+    """Palavra registrada no VOLP da ABL (lemas e gentílicos dos topônimos).
+
+    Não filtra: a ABL vem incorporando neologismos recentes ao VOLP, então o
+    candidato continua aparecendo, só com a indicação "consta no VOLP".
+    Carregada de detector/dados/volp.txt.gz pelo comando importar_lexico.
+    """
+
+    palavra = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        verbose_name = 'palavra do VOLP'
+        verbose_name_plural = 'palavras do VOLP'
 
     def __str__(self):
         return self.palavra
