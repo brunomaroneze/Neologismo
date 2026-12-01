@@ -228,6 +228,56 @@ class EnvioTests(BaseWeb):
 
 
 class ModeracaoTests(BaseWeb):
+    def setUp(self):
+        super().setUp()
+        self.professora = Usuario.objects.create_user(
+            'professora', email='prof@exemplo.com', password=SENHA, is_admin=True,
+        )
+
+    def test_moderador_nao_aprova_rejeita_nem_reativa(self):
+        pendente = criar_verbete(self.autor, 'Novo', Neologismo.PENDENTE)
+        rejeitado = criar_verbete(self.autor, 'Velho', Neologismo.REJEITADO)
+        self.client.login(username='moderadora', password=SENHA)
+
+        for verbete, acao, dados in ((pendente, 'aprovar', {}),
+                                     (pendente, 'rejeitar', {'motivo': 'Motivo qualquer.'}),
+                                     (rejeitado, 'reativar', {})):
+            resposta = self.client.post(reverse('web:moderar', args=[verbete.pk, acao]), dados)
+            self.assertEqual(resposta.status_code, 403)
+        resposta = self.client.post(reverse('web:painel_lote'), {'acao': 'aprovar', 'ids': [pendente.pk]})
+        self.assertEqual(resposta.status_code, 403)
+
+        pendente.refresh_from_db()
+        rejeitado.refresh_from_db()
+        self.assertEqual((pendente.status, rejeitado.status), (Neologismo.PENDENTE, Neologismo.REJEITADO))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_moderador_edita_mas_nao_aprova_pela_edicao(self):
+        verbete = criar_verbete(self.autor, 'Biscoiter', Neologismo.PENDENTE)
+        self.client.login(username='moderadora', password=SENHA)
+        url = reverse('web:painel_editar_verbete', args=[verbete.pk])
+
+        self.assertNotContains(self.client.get(url), 'Salvar e aprovar')
+        self.client.post(url, {
+            'titulo': 'Biscoitar', 'classe_gramatical': 'Verbo', 'tipologia': '',
+            'definicao': 'Buscar elogios nas redes sociais.', 'contexto_uso': '', 'elaborado_por': '',
+            'tags': '', 'aprovar': '1',
+        })
+
+        verbete.refresh_from_db()
+        self.assertEqual(verbete.titulo, 'Biscoitar')
+        self.assertEqual(verbete.status, Neologismo.PENDENTE)
+
+    def test_moderador_ve_a_fila_sem_botoes_de_decisao(self):
+        criar_verbete(self.autor, 'Novo', Neologismo.PENDENTE)
+        self.client.login(username='moderadora', password=SENHA)
+
+        resposta = self.client.get(reverse('web:painel_verbetes'), {'status': 'pendente'})
+
+        self.assertContains(resposta, 'Novo')
+        self.assertNotContains(resposta, 'Aprovar marcados')
+        self.assertNotContains(resposta, '>Aprovar<', html=False)
+
     def test_usuario_comum_recebe_403(self):
         self.client.login(username='autora', password=SENHA)
         self.assertEqual(self.client.get(reverse('web:moderacao')).status_code, 403)
@@ -235,7 +285,7 @@ class ModeracaoTests(BaseWeb):
 
     def test_aprovar_publica_e_avisa_o_autor(self):
         verbete = criar_verbete(self.autor, 'Novo', Neologismo.PENDENTE)
-        self.client.login(username='moderadora', password=SENHA)
+        self.client.login(username='professora', password=SENHA)
 
         resposta = self.client.post(
             reverse('web:moderar', args=[verbete.pk, 'aprovar']),
@@ -245,12 +295,12 @@ class ModeracaoTests(BaseWeb):
         self.assertRedirects(resposta, '/admin-painel?status=pendente', fetch_redirect_response=False)
         verbete.refresh_from_db()
         self.assertEqual(verbete.status, Neologismo.APROVADO)
-        self.assertEqual(verbete.moderado_por, self.equipe)
+        self.assertEqual(verbete.moderado_por, self.professora)
         self.assertEqual(len(mail.outbox), 1)
 
     def test_rejeitar_exige_motivo(self):
         verbete = criar_verbete(self.autor, 'Novo', Neologismo.PENDENTE)
-        self.client.login(username='moderadora', password=SENHA)
+        self.client.login(username='professora', password=SENHA)
         url = reverse('web:moderar', args=[verbete.pk, 'rejeitar'])
 
         self.client.post(url, {'motivo': 'não'})
@@ -264,7 +314,7 @@ class ModeracaoTests(BaseWeb):
 
     def test_moderacao_por_get_nao_altera_nada(self):
         verbete = criar_verbete(self.autor, 'Novo', Neologismo.PENDENTE)
-        self.client.login(username='moderadora', password=SENHA)
+        self.client.login(username='professora', password=SENHA)
 
         resposta = self.client.get(reverse('web:moderar', args=[verbete.pk, 'aprovar']))
 
@@ -384,7 +434,7 @@ class PainelTests(BaseWeb):
         a = criar_verbete(self.autor, 'Um', Neologismo.PENDENTE)
         b = criar_verbete(self.autor, 'Dois', Neologismo.PENDENTE)
         criar_verbete(self.autor, 'Tres', Neologismo.PENDENTE)
-        self.client.login(username='moderadora', password=SENHA)
+        self.client.login(username='chefe', password=SENHA)
 
         self.client.post(reverse('web:painel_lote'), {'acao': 'aprovar', 'ids': [a.pk, b.pk]})
 
@@ -396,7 +446,7 @@ class PainelTests(BaseWeb):
 
     def test_rejeitar_em_lote_exige_motivo(self):
         a = criar_verbete(self.autor, 'Um', Neologismo.PENDENTE)
-        self.client.login(username='moderadora', password=SENHA)
+        self.client.login(username='chefe', password=SENHA)
 
         self.client.post(reverse('web:painel_lote'), {'acao': 'rejeitar', 'ids': [a.pk], 'motivo': ''})
         a.refresh_from_db()
@@ -409,7 +459,7 @@ class PainelTests(BaseWeb):
 
     def test_editar_e_aprovar(self):
         verbete = criar_verbete(self.autor, 'Biscoiter', Neologismo.PENDENTE)
-        self.client.login(username='moderadora', password=SENHA)
+        self.client.login(username='chefe', password=SENHA)
 
         resposta = self.client.post(reverse('web:painel_editar_verbete', args=[verbete.pk]), {
             'titulo': 'Biscoitar', 'classe_gramatical': 'Verbo intransitivo', 'tipologia': 'derivação sufixal',

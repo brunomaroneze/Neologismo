@@ -84,6 +84,22 @@ services:
       retries: 3
       start_period: 40s
 
+  # Fila do extrator: analisa os arquivos TXT enviados pelos usuários, um por
+  # vez, e avisa por e-mail. Mesma imagem e configuração do backend; só o
+  # comando muda. Ocupa no máximo um núcleo e ≈300 MB (spaCy + classificador).
+  worker:
+    extends:
+      service: backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      # As migrações, o léxico e os estáticos ficam a cargo do backend.
+      PULAR_PREPARACAO: "1"
+    command: python manage.py processar_analises
+    healthcheck:
+      disable: true
+
   caddy:
     image: caddy:2-alpine
     restart: always

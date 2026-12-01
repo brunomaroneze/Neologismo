@@ -17,6 +17,7 @@
 
 {% if pagina.object_list %}
   {# Barra de ações em lote: as caixas de cada verbete apontam para este formulário pelo atributo form. #}
+  {% if pode_administrar %}
   <form class="lote" id="form-lote" method="post" action="{% url 'web:painel_lote' %}" data-lote>
     {% csrf_token %}
     <input type="hidden" name="voltar" value="{{ request.get_full_path }}">
@@ -36,11 +37,14 @@
       {% endif %}
     </div>
   </form>
+  {% else %}
+  <p class="nota">Aprovar, rejeitar e reativar verbetes é com os administradores. Você pode editar os verbetes da fila.</p>
+  {% endif %}
 
   <ul class="lista">
     {% for verbete in pagina.object_list %}
       <li class="item item--selecionavel">
-        <label class="item__marcar"><input type="checkbox" name="ids" value="{{ verbete.pk }}" form="form-lote" data-lote-item><span class="visualmente-oculto">Marcar {{ verbete.titulo }}</span></label>
+        {% if pode_administrar %}<label class="item__marcar"><input type="checkbox" name="ids" value="{{ verbete.pk }}" form="form-lote" data-lote-item><span class="visualmente-oculto">Marcar {{ verbete.titulo }}</span></label>{% endif %}
         <article aria-labelledby="mod-{{ verbete.pk }}">
           <div class="item__topo">
             <h2 class="item__titulo" id="mod-{{ verbete.pk }}">{{ verbete.titulo|lower }}</h2>
@@ -68,7 +72,8 @@
           {% if verbete.moderado_por %}<p class="nota">Última decisão: {{ verbete.moderado_por.username }}, {{ verbete.moderado_em|data_curta }}</p>{% endif %}
 
           <div class="item__acoes">
-            {% if verbete.status == 'pendente' %}
+            {% if not pode_administrar %}
+            {% elif verbete.status == 'pendente' %}
               <form method="post" action="{% url 'web:moderar' verbete.pk 'aprovar' %}">
                 {% csrf_token %}<input type="hidden" name="voltar" value="{{ request.get_full_path }}">
                 <button class="botao botao--pequeno" type="submit">Aprovar</button>
@@ -80,7 +85,7 @@
               </form>
             {% endif %}
             <a class="botao botao--secundario botao--pequeno" href="{% url 'web:painel_editar_verbete' verbete.pk %}?voltar={{ request.get_full_path|urlencode }}">Editar</a>
-            {% if verbete.status != 'rejeitado' %}
+            {% if verbete.status != 'rejeitado' and pode_administrar %}
               <details class="rejeitar">
                 <summary class="botao botao--discreto botao--pequeno">Rejeitar</summary>
                 <form class="rejeitar__corpo" method="post" action="{% url 'web:moderar' verbete.pk 'rejeitar' %}">

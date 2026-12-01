@@ -1,0 +1,50 @@
+{% extends 'web/base.html' %}
+{% load verbetes %}
+
+{% block titulo %}Meus arquivos — Extrator — Neoscópio{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block conteudo %}
+<div class="conteiner secao">
+  <span class="rotulo">Ferramenta</span>
+  <h1 class="titulo-1">Extrator de neologismos</h1>
+  {% include 'web/extrator/_abas.html' %}
+
+  <p class="lead">Os arquivos TXT que você enviou. Quando a análise termina, a planilha fica aqui por {{ dias_guardada }} dias. O texto do arquivo é apagado assim que é processado.</p>
+
+  {% if analises %}
+    <ul class="lista">
+      {% for analise in analises %}
+        <li class="item">
+          <div class="item__topo">
+            <h2 class="item__titulo">{{ analise.nome_arquivo }}</h2>
+            <span class="situacao situacao--{% if analise.situacao == 'concluida' %}aprovado{% elif analise.situacao == 'erro' %}rejeitado{% else %}pendente{% endif %}">{{ analise.get_situacao_display }}</span>
+          </div>
+          <p class="item__meta">
+            Enviado em {{ analise.criada_em|data_curta }}
+            {% if analise.situacao == 'concluida' %} · {{ analise.total_candidatos }} candidato{{ analise.total_candidatos|pluralize }} em {{ analise.total_palavras }} palavras{% endif %}
+          </p>
+          {% if analise.situacao == 'erro' %}<div class="motivo">{{ analise.erro }}</div>{% endif %}
+          {% if analise.situacao == 'pendente' or analise.situacao == 'processando' %}<p class="nota">Você vai receber um e-mail quando terminar.</p>{% endif %}
+          <div class="item__acoes">
+            {% if analise.situacao == 'concluida' %}
+              <a class="botao botao--pequeno" href="{% url 'web:analise_baixar' analise.pk %}">Baixar planilha (CSV)</a>
+            {% endif %}
+            {% if analise.situacao != 'processando' %}
+              <form method="post" action="{% url 'web:analise_remover' analise.pk %}">
+                {% csrf_token %}<button class="botao botao--discreto botao--pequeno" type="submit">Apagar</button>
+              </form>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="vazio">
+      <p class="vazio__titulo">Nenhum arquivo enviado</p>
+      <p>Para textos longos, envie um arquivo .txt na aba Analisar.</p>
+      <div class="botoes"><a class="botao" href="{% url 'web:extrator' %}">Analisar um texto</a></div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

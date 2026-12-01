@@ -90,3 +90,20 @@ def enviar_recuperacao_senha(usuario, uid, token):
         },
         destinatarios=[usuario.email],
     )
+
+
+def avisar_analise_concluida(analise):
+    concluida = analise.situacao == analise.CONCLUIDA
+    return enviar_email(
+        assunto=(
+            f'Sua análise de "{analise.nome_arquivo}" está pronta' if concluida
+            else f'Não foi possível analisar "{analise.nome_arquivo}"'
+        ),
+        template='emails/analise_concluida.html',
+        contexto={
+            'analise': analise,
+            'concluida': concluida,
+            'url_analises': f'{settings.SITE_URL}/extrator/analises',
+        },
+        destinatarios=[analise.usuario.email],
+    )

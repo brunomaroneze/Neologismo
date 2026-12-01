@@ -14,6 +14,9 @@ from django.core.cache import cache
 LIMITES = {
     'envio': (30, 3600),
     'curtida': (120, 60),
+    # Cada análise de texto colado ocupa um worker por alguns segundos.
+    'extrator': (60, 3600),
+    'ficha': (300, 3600),
 }
 
 

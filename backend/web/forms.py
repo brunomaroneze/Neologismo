@@ -2,6 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from rest_framework.exceptions import ValidationError as ErroDRF
 
+from detector.models import FichaPessoal
 from neologismo.models import Neologismo
 from neologismo.serializers import MAX_TAGS, NeologismoSerializer
 
@@ -187,3 +188,36 @@ class AreaTematicaForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():
             campo.widget.attrs.setdefault('class', 'entrada')
+
+
+class FichaForm(forms.ModelForm):
+    """Ficha pessoal de um candidato do extrator (só o próprio usuário a vê)."""
+
+    class Meta:
+        model = FichaPessoal
+        fields = [
+            'palavra', 'classe_gramatical', 'processo_formacao', 'definicao', 'abonacao', 'fonte',
+        ]
+        labels = {
+            'palavra': 'Palavra',
+            'classe_gramatical': 'Classe gramatical',
+            'processo_formacao': 'Processo de formação',
+            'definicao': 'Definição',
+            'abonacao': 'Abonação (trecho em que a palavra aparece)',
+            'fonte': 'Fonte',
+        }
+        widgets = {
+            'definicao': forms.Textarea(attrs={'rows': 4}),
+            'abonacao': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.widget.attrs.setdefault('class', 'entrada')
+
+    def clean_palavra(self):
+        palavra = self.cleaned_data['palavra'].strip()
+        if not palavra:
+            raise forms.ValidationError('Informe a palavra.')
+        return palavra

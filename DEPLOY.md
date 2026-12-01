@@ -211,25 +211,47 @@ precisa confirmar nada. O Facebook não garante isso: o site pede a confirmaçã
 pelo próprio e-mail. Uma conta social com o mesmo e-mail de uma conta existente
 entra nessa conta, em vez de criar outra.
 
-## 5.2. Detector de neologismos
+## 5.2. Extrator de neologismos
 
-O painel tem a aba **Detector**: a equipe cola um texto e o sistema aponta as
-palavras que não estão no léxico de referência, com classe gramatical,
-processo de formação sugerido e a frase de contexto. Adaptado de
-[neologism_detector](https://github.com/brunomaroneze/neologism_detector).
+O menu **Extrator** (`/extrator`) é aberto a qualquer usuário com conta: ele
+cola um texto (até 20 mil caracteres) e vê as palavras que não estão no
+corpus de exclusão, com classe gramatical e frase de contexto, ou envia um
+arquivo `.txt` (até 300 mil caracteres) e recebe por e-mail o aviso de que a
+planilha CSV está pronta. O método completo está em
+[docs/metodo-extrator.md](docs/metodo-extrator.md); as pendências, em
+[docs/pendencias-extrator.md](docs/pendencias-extrator.md).
 
-- **Léxico:** ≈480 mil palavras em `backend/detector/dados/lexico.txt.gz`,
-  carregadas no banco pelo `entrypoint.sh` no primeiro start
-  (`importar_lexico --se-vazio`, ≈15 s). Para recarregar:
-  `python manage.py importar_lexico`.
+- **Listas** (em `backend/detector/dados/`, carregadas pelo `entrypoint.sh`
+  com `importar_lexico --se-vazio`, ≈30 s na primeira vez e ≈10 s de
+  conferência nos starts seguintes; uma tabela só é recarregada quando o
+  número de palavras não bate com os arquivos):
+  - `ime-usp.txt.gz`: "Lista de todas as palavras do português brasileiro"
+    (IME-USP, derivada do br.ispell, CC BY 4.0). **Filtra.**
+  - `corpus-exclusao.tsv.gz`: formas, ocorrências e primeiro ano no corpus
+    de exclusão de Jesus (2026), textos jornalísticos de 2007 a 2019.
+    Com 3 ou mais ocorrências (`MIN_OCORRENCIAS_CORPUS`), **filtra**; com 1
+    ou 2, só **informa** ("atestada N vezes no corpus de exclusão, desde
+    ANO"). Gerado por `python manage.py gerar_lista_corpus <pasta dos zips>`;
+    os textos do corpus não ficam no repositório.
+  - `volp.txt.gz`: VOLP da ABL (coleta de 1º/11/2026). Só **informa**.
 - **spaCy:** o modelo `pt_core_news_sm` está em `requirements-modelos.txt`
   (fora do `requirements.txt` porque não vem do PyPI e o pip-audit não o
-  audita). Ele é carregado no primeiro uso de cada worker (≈2 s, ≈150 MB).
-- **Classificador:** é treinado no próprio servidor, no primeiro uso, com
-  `dados/treino.csv` mais os neologismos aprovados que têm processo de
-  formação, e refeito a cada 6 horas.
-- **Falsos positivos:** "Não é neologismo" guarda a palavra em
-  `PalavraIgnorada`, e ela some das próximas análises.
+  audita). Ele é carregado no primeiro uso de cada processo (≈2 s, ≈150 MB).
+- **Classificador do processo de formação:** fora do extrator até ser
+  revisto (o código continua em `detector/classificador.py`).
+- **"Não é neologismo":** marcado por moderador ou administrador, vai para a
+  lista geral (`PalavraIgnorada`) e some das análises de todos; marcado por
+  usuário comum, vai para a lista dele (`PalavraDescartada`) e só some para
+  ele. Quando 3 ou mais usuários descartam a mesma palavra, ela aparece como
+  sugestão na aba **Detector** do painel, onde a equipe também revê e
+  restaura a lista geral.
+- **Fila dos arquivos:** o serviço `worker` do `docker-compose.prod.yml` roda
+  `python manage.py processar_analises`, que analisa um arquivo por vez
+  (300 mil caracteres levam de 10 s a 1 min de um núcleo) e manda o e-mail.
+  Ele usa a mesma imagem do backend e ocupa ≈300 MB de RAM. O texto enviado é
+  apagado assim que processado; a planilha fica 30 dias. Sem o worker os
+  arquivos ficam na fila, sem erro. Em desenvolvimento, processe a fila com
+  `docker compose exec backend python manage.py processar_analises --uma-vez`.
 
 ## 6. Monitoramento de erros (Sentry)
 

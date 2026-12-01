@@ -45,6 +45,7 @@
           <ul class="navegacao__links">
             <li><a href="{% url 'web:inicio' %}" {% if nome == 'inicio' %}aria-current="page"{% endif %}>Explorar</a></li>
             <li><a href="{% url 'web:enviar' %}" {% if nome == 'enviar' %}aria-current="page"{% endif %}>Enviar</a></li>
+            <li><a href="{% url 'web:extrator' %}" {% if '/extrator' in request.path %}aria-current="page"{% endif %}>Extrator</a></li>
             <li><a href="{% url 'web:sobre' %}" {% if nome == 'sobre' %}aria-current="page"{% endif %}>Sobre</a></li>
             <li><a href="{% url 'web:equipe' %}" {% if nome == 'equipe' %}aria-current="page"{% endif %}>Equipe</a></li>
             <li><a href="{% url 'web:referencias' %}" {% if nome == 'referencias' %}aria-current="page"{% endif %}>Indicações de leitura</a></li>
@@ -102,6 +103,7 @@
         <ul>
           <li><a href="{% url 'web:inicio' %}">Todos os neologismos</a></li>
           <li><a href="{% url 'web:enviar' %}">Enviar um neologismo</a></li>
+          <li><a href="{% url 'web:extrator' %}">Extrator de neologismos</a></li>
         </ul>
       </nav>
       <nav aria-label="O projeto">

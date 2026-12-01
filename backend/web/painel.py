@@ -1,8 +1,10 @@
 """Painel do administrador: moderação de verbetes, usuários e equipe.
 
 Dois níveis de acesso:
-- moderação (is_staff): visão geral e fila de verbetes;
-- administração (is_admin ou superusuário): também usuários e equipe.
+- moderação (is_staff): visão geral, fila de verbetes (ver e editar) e envio
+  de verbetes para validação;
+- administração (is_admin ou superusuário): também aprova, rejeita e reativa
+  verbetes, e gerencia usuários e equipe.
 """
 
 from datetime import timedelta
@@ -152,7 +154,8 @@ def verbetes(request):
     ))
 
 
-@equipe_required
+# Aprovar, rejeitar e reativar são decisões de validação: só administradores.
+@admin_required
 @require_POST
 def moderar(request, pk, acao):
     neologismo = get_object_or_404(Neologismo, pk=pk)
@@ -177,7 +180,7 @@ def moderar(request, pk, acao):
     return redirect(voltar)
 
 
-@equipe_required
+@admin_required
 @require_POST
 def lote(request):
     voltar = _destino_seguro(request, request.POST.get('voltar'), 'web:painel_verbetes')
@@ -223,7 +226,11 @@ def editar_verbete(request, pk):
     if request.method == 'POST' and form.is_valid():
         with transaction.atomic():
             form.save()
-            if 'aprovar' in request.POST and neologismo.status != Neologismo.APROVADO:
+            if (
+                'aprovar' in request.POST
+                and neologismo.status != Neologismo.APROVADO
+                and e_administrador(request.user)
+            ):
                 moderacao.aprovar(neologismo, request.user)
                 messages.success(request, f'"{neologismo.titulo}" foi corrigido e publicado.')
             else:
@@ -496,56 +503,91 @@ def area_remover(request, pk):
 
 
 # --- Detector de neologismos ---------------------------------------------------
+#
+# A análise de textos fica no extrator (web/extrator.py), aberto a todos com
+# conta. Aqui a equipe cuida da lista geral de "não é neologismo" e das
+# sugestões vindas dos descartes dos usuários comuns.
 
-CHAVE_TEXTO = 'detector_texto'
-CHAVE_FONTE = 'detector_fonte'
+# A partir de quantos usuários diferentes um descarte vira sugestão.
+MIN_DESCARTES_SUGESTAO = 3
 
 
 @equipe_required
+@require_GET
 def detector(request):
-    from detector.analise import MAX_CARACTERES, analisar
+    from detector.models import PalavraDescartada, PalavraIgnorada
 
-    if request.method == 'POST':
-        texto = request.POST.get('texto', '').strip()
-        fonte = request.POST.get('fonte', '').strip()[:200]
-        if not texto:
-            messages.info(request, 'Cole um texto para analisar.')
-            return redirect('web:painel_detector')
-        if len(texto) > MAX_CARACTERES:
-            messages.info(
-                request,
-                f'O texto tem {len(texto)} caracteres; '
-                f'foram analisados os primeiros {MAX_CARACTERES}.',
-            )
-        # Guardado na sessão: ao marcar uma palavra como "não é neologismo" a
-        # página é refeita com a mesma análise, sem colar o texto de novo.
-        request.session[CHAVE_TEXTO] = texto[:MAX_CARACTERES]
-        request.session[CHAVE_FONTE] = fonte
-        return redirect(f"{reverse('web:painel_detector')}?resultado=1")
+    sugestoes = (
+        PalavraDescartada.objects.filter(revisada=False)
+        .exclude(palavra__in=PalavraIgnorada.objects.values('palavra'))
+        .values('palavra')
+        .annotate(total=Count('usuario', distinct=True))
+        .filter(total__gte=MIN_DESCARTES_SUGESTAO)
+        .order_by('-total', 'palavra')
+    )
 
-    texto = request.session.get(CHAVE_TEXTO, '') if request.GET.get('resultado') else ''
-    resultado = analisar(texto) if texto else None
+    busca = request.GET.get('q', '').strip().lower()
+    origem = request.GET.get('origem', '')
+    ignoradas = PalavraIgnorada.objects.select_related('marcada_por').order_by(
+        '-criada_em', 'palavra',
+    )
+    if busca:
+        ignoradas = ignoradas.filter(palavra__icontains=busca)
+    if origem in dict(PalavraIgnorada.ORIGENS):
+        ignoradas = ignoradas.filter(origem=origem)
+    else:
+        origem = ''
+
     return render(request, 'web/painel/detector.html', _contexto(
         request, 'detector',
-        texto=texto,
-        fonte=request.session.get(CHAVE_FONTE, '') if texto else '',
-        resultado=resultado,
-        max_caracteres=MAX_CARACTERES,
+        sugestoes=sugestoes[:100],
+        min_descartes=MIN_DESCARTES_SUGESTAO,
+        pagina=Paginator(ignoradas, POR_PAGINA).get_page(request.GET.get('pagina')),
+        busca=busca,
+        origem=origem,
+        origens=PalavraIgnorada.ORIGENS,
     ))
 
 
 @equipe_required
 @require_POST
 def detector_ignorar(request):
+    """Põe a palavra na lista geral (confirma uma sugestão dos usuários)."""
     from detector.models import PalavraIgnorada
 
     palavra = request.POST.get('palavra', '').strip().lower()[:100]
     if palavra:
         PalavraIgnorada.objects.get_or_create(
-            palavra=palavra, defaults={'marcada_por': request.user},
+            palavra=palavra,
+            defaults={'marcada_por': request.user, 'origem': PalavraIgnorada.SUGESTAO},
         )
-        messages.success(request, f'"{palavra}" não vai mais aparecer como candidato.')
-    return redirect(f"{reverse('web:painel_detector')}?resultado=1#candidatos")
+        messages.success(request, f'"{palavra}" não vai mais aparecer como candidato para ninguém.')
+    return redirect(f"{reverse('web:painel_detector')}#sugestoes")
+
+
+@equipe_required
+@require_POST
+def detector_manter(request):
+    """Recusa a sugestão: a palavra segue como candidato para os demais."""
+    from detector.models import PalavraDescartada
+
+    palavra = request.POST.get('palavra', '').strip().lower()[:100]
+    if palavra:
+        PalavraDescartada.objects.filter(palavra=palavra).update(revisada=True)
+        messages.success(request, f'"{palavra}" continua como candidato a neologismo.')
+    return redirect(f"{reverse('web:painel_detector')}#sugestoes")
+
+
+@equipe_required
+@require_POST
+def detector_restaurar(request, pk):
+    """Tira a palavra da lista geral: volta a aparecer como candidato."""
+    from detector.models import PalavraIgnorada
+
+    ignorada = get_object_or_404(PalavraIgnorada, pk=pk)
+    ignorada.delete()
+    messages.success(request, f'"{ignorada.palavra}" volta a aparecer como candidato.')
+    return redirect(_destino_seguro(request, request.POST.get('voltar'), 'web:painel_detector'))
 
 
 @equipe_required
@@ -570,12 +612,14 @@ def detector_registrar(request):
             novo.save()
             if frase:
                 Contexto.objects.create(neologismo=novo, citacao=frase, fonte=fonte)
-            if 'aprovar' in request.POST:
+            # Publicar direto é só para administradores; o moderador envia
+            # para validação, e um administrador aprova na fila do painel.
+            if 'aprovar' in request.POST and e_administrador(request.user):
                 moderacao.aprovar(novo, request.user)
                 messages.success(request, f'"{novo.titulo}" foi registrado e publicado.')
             else:
-                messages.success(request, f'"{novo.titulo}" foi registrado e aguarda moderação.')
-        return redirect(f"{reverse('web:painel_detector')}?resultado=1#candidatos")
+                messages.success(request, f'"{novo.titulo}" foi enviado para validação.')
+        return redirect(f"{reverse('web:extrator')}?resultado=1#candidatos")
 
     return render(request, 'web/painel/detector_registrar.html', _contexto(
         request, 'detector', form=form, frase=frase, fonte=fonte,

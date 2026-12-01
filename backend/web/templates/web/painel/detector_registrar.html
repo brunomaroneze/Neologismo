@@ -26,14 +26,15 @@
       </div>
     </fieldset>
     <div class="acoes">
-      <button class="botao" type="submit" name="aprovar" value="1">Registrar e publicar</button>
-      <button class="botao botao--secundario" type="submit">Registrar como pendente</button>
-      <a href="{% url 'web:painel_detector' %}?resultado=1#candidatos">Voltar à análise</a>
+      <button class="botao" type="submit">Enviar para validação</button>
+      {% if pode_administrar %}<button class="botao botao--secundario" type="submit" name="aprovar" value="1">Publicar no Neoscópio</button>{% endif %}
+      <a href="{% url 'web:extrator' %}?resultado=1#candidatos">Voltar à análise</a>
     </div>
   </form>
   <aside class="cartao">
     <h2 class="cartao__titulo">Do detector</h2>
-    <p class="conta-texto">A palavra, a classe e o processo vieram da análise automática. Confira antes de publicar. A definição é obrigatória.</p>
+    <p class="conta-texto">A palavra e a classe vieram da análise automática. Confira antes de enviar. O processo de formação e a definição são preenchidos por você; a definição é obrigatória.</p>
+    <p class="conta-texto"><strong>Enviar para validação</strong> grava o verbete como pendente: ele vai para a fila do painel e só aparece no site depois de aprovado por um administrador.{% if pode_administrar %} <strong>Publicar no Neoscópio</strong> grava e aprova de uma vez: o verbete aparece no site na hora.{% endif %}</p>
   </aside>
 </div>
 {% endblock %}

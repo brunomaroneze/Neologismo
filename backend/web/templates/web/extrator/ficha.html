@@ -1,0 +1,34 @@
+{% extends 'web/base.html' %}
+
+{% block titulo %}{% if ficha %}Editar ficha{% else %}Guardar na minha lista{% endif %} — Extrator — Neoscópio{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block conteudo %}
+<div class="conteiner secao">
+  <span class="rotulo">Ferramenta</span>
+  <h1 class="titulo-1">{% if ficha %}Editar ficha{% else %}Guardar na minha lista{% endif %}</h1>
+  {% include 'web/extrator/_abas.html' %}
+
+  <form class="formulario cartao detector__form" method="post" novalidate>
+    {% csrf_token %}
+    <p class="conta-texto">A ficha fica só na sua lista pessoal; não é enviada ao banco do Neoscópio. Preencha o que for útil para a sua pesquisa: só a palavra é obrigatória.</p>
+    {% for campo in form %}
+      <div class="campo">
+        <label class="campo__rotulo" for="{{ campo.id_for_label }}">{{ campo.label }}{% if not campo.field.required %} <span class="campo__opcional">(opcional)</span>{% endif %}</label>
+        {{ campo }}
+        {% for erro in campo.errors %}<p class="campo__erro">{{ erro }}</p>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="acoes">
+      {% if ficha %}
+        <button class="botao" type="submit">Salvar</button>
+        <a href="{% url 'web:fichas' %}">Voltar à lista</a>
+      {% else %}
+        <button class="botao" type="submit" name="voltar_ao_extrator" value="1">Guardar e voltar à análise</button>
+        <button class="botao botao--secundario" type="submit">Guardar e ver a lista</button>
+        <a href="{% url 'web:extrator' %}?resultado=1#candidatos">Voltar sem guardar</a>
+      {% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "emails/base_email.html" %}
+
+{% block titulo %}{% if concluida %}Sua análise está pronta{% else %}Não foi possível analisar o arquivo{% endif %}{% endblock %}
+
+{% block conteudo %}
+  <p style="margin:0 0 16px;">Olá, {{ analise.usuario.username }}.</p>
+
+  {% if concluida %}
+    <p style="margin:0 0 16px;">
+      O arquivo <strong>{{ analise.nome_arquivo }}</strong> foi analisado pelo
+      extrator de neologismos: {{ analise.total_candidatos }}
+      candidato{{ analise.total_candidatos|pluralize }} em
+      {{ analise.total_palavras }} palavras.
+    </p>
+  {% else %}
+    <p style="margin:0 0 16px;">
+      Não conseguimos analisar o arquivo <strong>{{ analise.nome_arquivo }}</strong>.
+      {{ analise.erro }} Tente enviá-lo de novo ou divida o texto em partes menores.
+    </p>
+  {% endif %}
+
+  <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+    <tr>
+      <td style="background-color:#660066; border-radius:999px;">
+        <a href="{{ url_analises }}" style="display:inline-block; padding:12px 28px; color:#ffffff; font-size:14px; font-weight:bold; text-decoration:none;">
+          {% if concluida %}Baixar a planilha{% else %}Ver minhas análises{% endif %}
+        </a>
+      </td>
+    </tr>
+  </table>
+
+  {% if concluida %}
+    <p style="margin:0; color:#5b5870; font-size:14px;">A planilha (CSV) fica disponível por 30 dias.</p>
+  {% endif %}
+{% endblock %}

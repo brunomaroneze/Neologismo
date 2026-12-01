@@ -1,31 +1,51 @@
-"""Detecção de candidatos a neologismo num texto.
-
-Pipeline (adaptado do neologism_detector):
+"""Detecção de candidatos a neologismo num texto (método: docs/metodo-extrator.md).
 
 1. spaCy (pt_core_news_sm) separa palavras, frases, classe gramatical e
    entidades; só substantivos, adjetivos e verbos viram candidatos, e nomes
-   próprios ficam de fora.
-2. Cada palavra é procurada no léxico (≈480 mil formas dicionarizadas), na
-   forma escrita, no lema e sem pronome enclítico ("fazê-lo" -> "fazer").
-3. O que não está no léxico nem foi marcado como "não é neologismo" pela
-   moderação é candidato. Os que já existem no banco aparecem como tal.
-4. O classificador sugere o processo de formação.
+   próprios ficam de fora. Antes, palavras coladas por quebra de parágrafo
+   perdida ("abrilDa", "calorAngiologista") são separadas na maiúscula
+   interna.
+2. Cada palavra é procurada no corpus de exclusão (PalavraLexico: lista do
+   IME-USP + palavras com MIN_OCORRENCIAS_CORPUS ou mais ocorrências nos
+   textos jornalísticos de 2007 a 2019), na forma escrita, no lema, sem
+   pronome enclítico ("fazê-lo" -> "fazer") e na grafia anterior ao Acordo
+   Ortográfico ("ideia" -> "idéia").
+3. O que não está lá nem foi marcado como "não é neologismo" é candidato. A
+   marcação da equipe (PalavraIgnorada) vale para todos; a de um usuário
+   comum (PalavraDescartada), só para ele.
+4. Três informações acompanham o candidato, sem excluí-lo: se já está no
+   Neoscópio; se consta no VOLP (a ABL vem incorporando neologismos
+   recentes); e se tem atestações raras no corpus de exclusão
+   (PalavraAtestada: "atestada N vezes, desde ANO").
 
-A consulta ao Dicio.com.br do projeto original (raspagem do site, uma
-requisição por palavra) não foi trazida: é lenta e depende de um site de
-terceiros que não oferece essa consulta.
+Textos longos (arquivos TXT) são analisados em blocos de até MAX_CARACTERES,
+cortados em quebra de parágrafo ou fim de frase.
+
+O classificador do processo de formação (classificador.py) está fora do
+extrator até ser revisto e avaliado.
 """
 
 import re
 import threading
+from bisect import bisect_left
 from dataclasses import dataclass, field
+
+from django.db.models.functions import Lower
 
 from neologismo.models import Neologismo
 
-from .classificador import classificador
-from .models import PalavraIgnorada, PalavraLexico
+from .models import (
+    PalavraAtestada,
+    PalavraDescartada,
+    PalavraIgnorada,
+    PalavraLexico,
+    PalavraVolp,
+)
 
+# Análise na tela; também é o tamanho de cada bloco de um texto longo.
 MAX_CARACTERES = 20_000
+# Arquivo TXT, analisado em segundo plano.
+MAX_CARACTERES_ARQUIVO = 300_000
 CLASSES_CANDIDATAS = {'NOUN': 'Substantivo', 'ADJ': 'Adjetivo', 'VERB': 'Verbo'}
 ENTIDADES_IGNORADAS = {'PER', 'LOC', 'ORG', 'MISC'}
 FINAIS_ENCLITICOS = [
@@ -38,6 +58,17 @@ FINAIS_ENCLITICOS = [
 SUFIXOS_DE_DERIVADOS = ('ismo', 'ismos', 'ista', 'istas', 'ização', 'izações')
 HORA = re.compile(r'^\d{1,2}h(\d{2})?(min)?$')
 NAO_LETRA = re.compile(r'[^a-záàâãéêíóôõúüç\-]')
+# Acentos que o Acordo Ortográfico de 1990 tirou ("idéia" -> "ideia").
+ACENTOS_ANTERIORES = [
+    ('eia', 'éia'), ('eio', 'éio'), ('oia', 'óia'), ('oio', 'óio'),
+    ('oic', 'óic'), ('eic', 'éic'), ('oid', 'óid'), ('oo', 'ôo'), ('eem', 'êem'),
+]
+# Duas palavras coladas: 3+ minúsculas seguidas de maiúscula + minúscula
+# ("abrilDa", "dezembroApesar"). Com menos de 3 à esquerda, é grafia de marca
+# ("iPhone", "eSports") e fica como está.
+COLAGEM = re.compile(
+    r'(?<=[a-záàâãéêíóôõúüç]{3})(?=[A-ZÁÀÂÃÉÊÍÓÔÕÚÜÇ][a-záàâãéêíóôõúüç])'
+)
 
 _nlp = None
 _trava_nlp = threading.Lock()
@@ -73,9 +104,27 @@ def formas_para_conferir(palavra, lema):
             for acentuada, infinitivo in (('á', 'ar'), ('ê', 'er'), ('i', 'ir'), ('ô', 'or')):
                 if base.endswith(acentuada):
                     formas.add(base[:-1] + infinitivo)
+    for forma in list(formas):
+        formas |= grafias_anteriores(forma)
     # O léxico ainda tem grafias com trema ("lingüista"): a importação guarda
     # também a forma sem trema, e aqui procuramos sempre sem ele.
     return {f.replace('ü', 'u') for f in formas if f}
+
+
+def grafias_anteriores(forma):
+    """Como a palavra se escrevia antes do Acordo Ortográfico de 1990.
+
+    O léxico é anterior ao Acordo: tem "idéia", "vôo" e "antiinflamatório",
+    mas não "ideia", "voo" e "anti-inflamatório", que sem isto apareceriam
+    como candidatos. (O trema já é tratado na importação do léxico.)
+    """
+    variantes = {forma}
+    for atual, antiga in ACENTOS_ANTERIORES:
+        if atual in forma:
+            variantes |= {v.replace(atual, antiga) for v in variantes}
+    if '-' in forma:
+        variantes |= {v.replace('-', '') for v in variantes}
+    return variantes - {forma}
 
 
 @dataclass
@@ -84,14 +133,12 @@ class Candidato:
     lema: str
     classe: str
     frase: str
+    frases: list = field(default_factory=list)
     ocorrencias: int = 1
-    processo: str = ''
-    confianca: float = 0.0
     registrado: Neologismo | None = None
-
-    @property
-    def confianca_pct(self):
-        return round(self.confianca * 100)
+    no_volp: bool = False
+    atestacao: PalavraAtestada | None = None
+    formas: set = field(default_factory=set, repr=False)
 
 
 @dataclass
@@ -105,11 +152,51 @@ class Resultado:
         return [c for c in self.candidatos if not c.registrado]
 
 
-def analisar(texto):
-    texto = texto[:MAX_CARACTERES]
-    doc = carregar_nlp()(texto)
+def blocos(texto, tamanho=MAX_CARACTERES):
+    """Corta o texto em pedaços de até `tamanho`, sem partir frases ao meio.
 
-    # 1. Filtra os tokens que podem ser neologismos.
+    Prefere a última quebra de linha do pedaço, depois o último fim de frase,
+    depois o último espaço. Juntos, os pedaços refazem o texto exato.
+    """
+    while len(texto) > tamanho:
+        corte = texto.rfind('\n', 0, tamanho) + 1
+        if corte < tamanho // 2:
+            corte = max(texto.rfind(sinal, 0, tamanho) for sinal in ('. ', '! ', '? ')) + 2
+        if corte < tamanho // 2:
+            corte = texto.rfind(' ', 0, tamanho) + 1
+        if corte <= 0:
+            corte = tamanho
+        yield texto[:corte]
+        texto = texto[corte:]
+    if texto:
+        yield texto
+
+
+def separar_coladas(texto):
+    """Põe um espaço entre palavras coladas; devolve o texto e onde inseriu.
+
+    As posições são as do texto novo, em ordem, para converter de volta as
+    posições dos tokens para o texto original (ver `_no_original`).
+    """
+    pontos = [m.start() for m in COLAGEM.finditer(texto)]
+    if not pontos:
+        return texto, []
+    partes = []
+    anterior = 0
+    for ponto in pontos:
+        partes.append(texto[anterior:ponto])
+        anterior = ponto
+    partes.append(texto[anterior:])
+    inseridos = [ponto + numero for numero, ponto in enumerate(pontos)]
+    return ' '.join(partes), inseridos
+
+
+def _no_original(posicao, inseridos):
+    return posicao - bisect_left(inseridos, posicao)
+
+
+def _possiveis(doc):
+    """Tokens que podem ser neologismos e o total de palavras do documento."""
     possiveis = []
     total = 0
     for token in doc:
@@ -129,56 +216,129 @@ def analisar(texto):
             continue
         lema = NAO_LETRA.sub('', token.lemma_.lower())
         possiveis.append((token, palavra, lema, formas_para_conferir(palavra, lema)))
+    return possiveis, total
 
-    # 2. Uma consulta só ao léxico e às palavras ignoradas, para o texto todo.
-    todas = set().union(*(formas for *_, formas in possiveis)) if possiveis else set()
+
+def palavras_conhecidas(formas, usuario=None):
+    """Das `formas`, as que estão no léxico ou foram descartadas.
+
+    As descartadas pela equipe valem para todos; as de um usuário, só para ele.
+    """
+    if not formas:
+        return set()
     conhecidas = set()
     for modelo in (PalavraLexico, PalavraIgnorada):
         conhecidas |= set(
-            modelo.objects.filter(palavra__in=todas).values_list('palavra', flat=True)
+            modelo.objects.filter(palavra__in=formas).values_list('palavra', flat=True)
+        )
+    if usuario is not None and usuario.is_authenticated:
+        conhecidas |= set(
+            PalavraDescartada.objects.filter(usuario=usuario, palavra__in=formas)
+            .values_list('palavra', flat=True)
+        )
+    return conhecidas
+
+
+def analisar(texto, usuario=None, limite=MAX_CARACTERES, com_trechos=True):
+    """Candidatos a neologismo do texto (até `limite` caracteres).
+
+    `com_trechos=False` dispensa o texto marcado, que só serve para a tela.
+    """
+    texto = texto[:limite]
+    nlp = carregar_nlp()
+    candidatos = {}
+    trechos = []
+    total = 0
+
+    for bloco in blocos(texto):
+        processado, inseridos = separar_coladas(bloco)
+        doc = nlp(processado)
+
+        # 1. Filtra os tokens que podem ser neologismos.
+        possiveis, palavras_no_bloco = _possiveis(doc)
+        total += palavras_no_bloco
+
+        # 2. Uma consulta só ao léxico e aos descartes, para o bloco todo.
+        conhecidas = palavras_conhecidas(
+            set().union(*(formas for *_, formas in possiveis)), usuario,
         )
 
-    # 3. Agrupa os candidatos por palavra.
-    candidatos = {}
-    marcados = {}
-    for token, palavra, lema, formas in possiveis:
-        if formas & conhecidas:
-            continue
-        marcados[token.i] = palavra
-        if palavra in candidatos:
-            candidatos[palavra].ocorrencias += 1
-            continue
-        candidatos[palavra] = Candidato(
-            palavra=palavra,
-            lema=lema or palavra,
-            classe=CLASSES_CANDIDATAS.get(token.pos_, 'Substantivo'),
-            frase=token.sent.text.strip(),
-        )
+        # 3. Agrupa os candidatos por palavra, com todas as frases em que aparecem.
+        marcados = {}
+        for token, palavra, lema, formas in possiveis:
+            if formas & conhecidas:
+                continue
+            marcados[token.i] = palavra
+            frase = token.sent.text.strip()
+            candidato = candidatos.get(palavra)
+            if candidato:
+                candidato.ocorrencias += 1
+                if frase not in candidato.frases:
+                    candidato.frases.append(frase)
+                continue
+            candidatos[palavra] = Candidato(
+                palavra=palavra,
+                lema=lema or palavra,
+                classe=CLASSES_CANDIDATAS.get(token.pos_, 'Substantivo'),
+                frase=frase,
+                frases=[frase],
+                formas=formas,
+            )
+
+        # 4. Texto em trechos, com os candidatos marcados (o template escapa
+        # tudo). Os trechos saem do texto original, sem os espaços inseridos
+        # entre palavras coladas.
+        if com_trechos:
+            cursor = 0
+            for token in doc:
+                inicio = _no_original(token.idx, inseridos)
+                fim = _no_original(token.idx + len(token.text), inseridos)
+                if inicio > cursor:
+                    trechos.append((bloco[cursor:inicio], None))
+                trechos.append((bloco[inicio:fim], marcados.get(token.i)))
+                cursor = fim
+            if cursor < len(bloco):
+                trechos.append((bloco[cursor:], None))
 
     # Os que já estão no banco aparecem com o link para o verbete.
-    registrados = {}
-    for neologismo in Neologismo.objects.filter(
-        titulo__iregex=r'^(' + '|'.join(re.escape(p) for p in candidatos) + r')$'
-    ) if candidatos else []:
-        registrados.setdefault(neologismo.titulo.lower(), neologismo)
-
     lista = list(candidatos.values())
-    for candidato, (processo, confianca) in zip(
-        lista, classificador.sugerir([c.palavra for c in lista]), strict=True,
-    ):
-        candidato.processo = processo
-        candidato.confianca = confianca
+    chaves = {c.palavra for c in lista} | {c.lema for c in lista}
+    registrados = {}
+    if chaves:
+        for neologismo in Neologismo.objects.annotate(
+            titulo_min=Lower('titulo'),
+        ).filter(titulo_min__in=chaves):
+            registrados.setdefault(neologismo.titulo_min, neologismo)
+
+    # O VOLP e as atestações raras no corpus de exclusão só informam (passo 4).
+    formas = set().union(*(c.formas for c in lista)) if lista else set()
+    no_volp = set()
+    atestadas = {}
+    if formas:
+        no_volp = set(
+            PalavraVolp.objects.filter(palavra__in=formas).values_list('palavra', flat=True)
+        )
+        atestadas = {a.palavra: a for a in PalavraAtestada.objects.filter(palavra__in=formas)}
+
+    for candidato in lista:
         candidato.registrado = registrados.get(candidato.palavra) or registrados.get(candidato.lema)
+        candidato.no_volp = bool(candidato.formas & no_volp)
+        candidato.atestacao = _atestacao(candidato, atestadas)
 
-    # 4. Texto em trechos, com os candidatos marcados (o template escapa tudo).
-    trechos = []
-    for token in doc:
-        trechos.append((token.text, marcados.get(token.i)))
-        if token.whitespace_:
-            trechos.append((token.whitespace_, None))
-
-    lista.sort(key=lambda c: (c.registrado is not None, -c.ocorrencias, c.palavra))
+    # Primeiro os que não aparecem em lugar nenhum; depois os atestados no
+    # corpus de exclusão; depois os do VOLP; por último os já no Neoscópio.
+    lista.sort(key=lambda c: (
+        c.registrado is not None, c.atestacao is not None, c.no_volp, -c.ocorrencias, c.palavra,
+    ))
     return Resultado(candidatos=lista, trechos=_juntar(trechos), total_palavras=total)
+
+
+def _atestacao(candidato, atestadas):
+    """A atestação do corpus de exclusão para o candidato (forma, depois lema)."""
+    for forma in (candidato.palavra, candidato.lema, *sorted(candidato.formas)):
+        if forma in atestadas:
+            return atestadas[forma]
+    return None
 
 
 def _juntar(trechos):
