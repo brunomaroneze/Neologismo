@@ -9,13 +9,13 @@
   <label class="visualmente-oculto" for="papel">Papel</label>
   <select class="seletor" id="papel" name="papel" data-autoenvio-campo>
     <option value="">Todos os papéis</option>
-    {% for chave, rotulo in papeis.items %}<option value="{{ chave }}" {% if papel == chave %}selected{% endif %}>{{ rotulo }}es</option>{% endfor %}
+    {% for chave, rotulo in papeis_plural.items %}<option value="{{ chave }}" {% if papel == chave %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
     <option value="inativos" {% if papel == 'inativos' %}selected{% endif %}>Contas desativadas</option>
   </select>
   <button class="botao botao--discreto botao--pequeno" type="submit">Filtrar</button>
 </form>
 
-<p class="nota">Moderadores registram verbetes, enviam para validação e editam a fila. Administradores também aprovam, rejeitam e reativam verbetes, e gerenciam usuários e a equipe.</p>
+<p class="nota">Usuários comuns enviam neologismos e usam o extrator. Pesquisadores do projeto (bolsistas de IC, mestrandos e doutorandos) também registram verbetes, enviam para validação e editam a fila. Administradores também aprovam, rejeitam e reativam verbetes, e gerenciam usuários e a equipe.</p>
 
 {% if pagina.object_list %}
 <div class="tabela-rolagem cartao cartao--sem-respiro">
@@ -35,7 +35,7 @@
           <td data-rotulo="Envios">{{ conta.envios }}</td>
           <td data-rotulo="Papel">
             {% if conta == user or conta.is_superuser and not user.is_superuser %}
-              {{ conta.papel|capfirst }}
+              {{ conta.papel_rotulo }}
             {% else %}
               <form class="papel" method="post" action="{% url 'web:painel_usuario_acao' conta.pk 'papel' %}">
                 {% csrf_token %}<input type="hidden" name="voltar" value="{{ request.get_full_path }}">

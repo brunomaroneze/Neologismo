@@ -29,6 +29,7 @@
     <span class="rotulo">Enviar neologismo</span>
     <h1 class="titulo-1">Registre uma nova palavra</h1>
     <p class="lead">Sua sugestão passa por moderação antes de ser publicada. Campos com <span class="campo__obrigatorio">*</span> são obrigatórios.</p>
+    {% if ficha %}<p class="nota">Preenchido com a sua ficha de "{{ ficha.palavra }}". Revise antes de enviar; a ficha continua na sua lista.</p>{% endif %}
 
     {% if erros.geral %}<div class="aviso aviso--error" role="alert" tabindex="-1" data-foco-inicial>{{ erros.geral }}</div>{% endif %}
 

@@ -14,7 +14,7 @@
           <span class="perfil__avatar" aria-hidden="true">{{ user.first_name|default:user.username|first|upper }}{{ user.last_name|first|upper }}</span>
           <div>
             <h1 class="titulo-2" id="titulo-dados">{{ user.get_full_name|default:user.username }}</h1>
-            <p class="nota">@{{ user.username }} · {{ user.email|default:"sem e-mail" }}{% if user.is_staff %} · <span class="situacao situacao--aprovado">{% if user.is_admin or user.is_superuser %}Administrador{% else %}Moderador{% endif %}</span>{% endif %}</p>
+            <p class="nota">@{{ user.username }} · {{ user.email|default:"sem e-mail" }}{% if user.is_staff %} · <span class="situacao situacao--aprovado">{% if user.is_admin or user.is_superuser %}Administrador{% else %}Pesquisador{% endif %}</span>{% endif %}</p>
           </div>
         </div>
 

@@ -6,7 +6,7 @@
   segundo plano (comando processar_analises) e o usuário recebe um e-mail
   quando o CSV fica pronto.
 
-"Não é neologismo" depende de quem marca: a equipe (moderadores e
+"Não é neologismo" depende de quem marca: a equipe (pesquisadores e
 administradores) tira a palavra das análises de todos; um usuário comum, só
 das dele. Os descartes dos usuários comuns não mudam a lista geral; quando
 muitos descartam a mesma palavra, ela aparece no painel como sugestão para a

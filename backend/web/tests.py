@@ -5,6 +5,7 @@ from django.core.cache import cache
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from detector.models import FichaPessoal
 from neologismo.models import Contexto, Neologismo
 
 Usuario = get_user_model()
@@ -217,6 +218,42 @@ class EnvioTests(BaseWeb):
         resposta = self.client.post(reverse('web:enviar'), {'titulo': 'X'})
         self.assertRedirects(resposta, f"{reverse('account_login')}?next={reverse('web:enviar')}", fetch_redirect_response=False)
         self.assertFalse(Neologismo.objects.exists())
+
+    def _ficha(self, usuario):
+        return FichaPessoal.objects.create(
+            usuario=usuario, palavra='desver', classe_gramatical='Verbo',
+            definicao='Fingir que não viu algo constrangedor.',
+            abonacao='Vou desver essa cena.', fonte='Perfil no X',
+        )
+
+    def test_ficha_pessoal_preenche_o_envio_sem_enviar(self):
+        """Usuário comum que quer colaborar: a ficha só vira envio no POST."""
+        ficha = self._ficha(self.autor)
+        self.client.login(username='autora', password=SENHA)
+
+        resposta = self.client.get(reverse('web:enviar'), {'ficha': ficha.pk})
+
+        self.assertContains(resposta, 'value="desver"')
+        self.assertContains(resposta, 'Fingir que não viu algo constrangedor.')
+        self.assertContains(resposta, 'Vou desver essa cena.')
+        self.assertContains(resposta, 'value="Perfil no X"')
+        self.assertFalse(Neologismo.objects.exists())
+        self.assertTrue(FichaPessoal.objects.filter(pk=ficha.pk).exists())
+
+    def test_ficha_de_outra_pessoa_nao_abre(self):
+        ficha = self._ficha(self.equipe)
+        self.client.login(username='autora', password=SENHA)
+
+        self.assertEqual(self.client.get(reverse('web:enviar'), {'ficha': ficha.pk}).status_code, 404)
+        self.assertEqual(self.client.get(reverse('web:enviar'), {'ficha': 'abc'}).status_code, 404)
+
+    def test_lista_de_fichas_oferece_envio(self):
+        ficha = self._ficha(self.autor)
+        self.client.login(username='autora', password=SENHA)
+
+        resposta = self.client.get(reverse('web:fichas'))
+
+        self.assertContains(resposta, f"{reverse('web:enviar')}?ficha={ficha.pk}")
 
     def test_meus_envios_mostra_motivo_da_rejeicao(self):
         criar_verbete(self.autor, 'Recusado', Neologismo.REJEITADO, motivo_rejeicao='Falta fonte verificável.')
@@ -486,20 +523,33 @@ class PainelTests(BaseWeb):
     def test_admin_muda_papel_e_nao_mexe_na_propria_conta(self):
         self.client.login(username='chefe', password=SENHA)
 
-        self.client.post(reverse('web:painel_usuario_acao', args=[self.autor.pk, 'papel']), {'papel': 'moderador'})
+        self.client.post(reverse('web:painel_usuario_acao', args=[self.autor.pk, 'papel']), {'papel': 'pesquisador'})
         self.autor.refresh_from_db()
         self.assertTrue(self.autor.is_staff)
         self.assertFalse(self.autor.is_admin)
 
-        self.client.post(reverse('web:painel_usuario_acao', args=[self.admin.pk, 'papel']), {'papel': 'leitor'})
+        self.client.post(reverse('web:painel_usuario_acao', args=[self.admin.pk, 'papel']), {'papel': 'comum'})
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_admin)
+
+    def test_lista_de_usuarios_usa_os_tipos_da_issue_52(self):
+        self.client.login(username='chefe', password=SENHA)
+
+        resposta = self.client.get(reverse('web:painel_usuarios'))
+
+        for rotulo in ('Usuário comum', 'Pesquisador', 'Administrador', 'Pesquisadores', 'Usuários comuns'):
+            self.assertContains(resposta, rotulo)
+        self.assertNotContains(resposta, 'Moderador')
+
+        filtrada = self.client.get(reverse('web:painel_usuarios'), {'papel': 'pesquisador'})
+        self.assertContains(filtrada, 'moderadora')
+        self.assertNotContains(filtrada, '<strong>autora</strong>')
 
     def test_rebaixar_administrador_tira_o_acesso_de_moderacao(self):
         outro = Usuario.objects.create_user('outro', password=SENHA, is_admin=True)
         self.client.login(username='chefe', password=SENHA)
 
-        self.client.post(reverse('web:painel_usuario_acao', args=[outro.pk, 'papel']), {'papel': 'leitor'})
+        self.client.post(reverse('web:painel_usuario_acao', args=[outro.pk, 'papel']), {'papel': 'comum'})
 
         outro.refresh_from_db()
         self.assertFalse(outro.is_admin)

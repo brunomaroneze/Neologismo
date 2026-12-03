@@ -13,13 +13,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
-from django.http import JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
+from detector.models import FichaPessoal
 from neologismo import consultas
 from neologismo import facetas as indice_facetas
 from neologismo.models import Neologismo
@@ -191,6 +192,24 @@ def enviar(request):
     )
     citacoes = []
     erros = {}
+    ficha = None
+
+    # Usuário comum que decide colaborar: a ficha pessoal do extrator vira um
+    # envio comum, já preenchido, que ele revisa e manda para a moderação.
+    # A ficha continua na lista dele; nada sai dela sem esse clique.
+    if request.method == 'GET' and request.GET.get('ficha'):
+        if not request.GET['ficha'].isdigit():
+            raise Http404
+        ficha = get_object_or_404(
+            FichaPessoal, pk=request.GET['ficha'], usuario=request.user,
+        )
+        valores.update(
+            titulo=ficha.palavra,
+            classe_gramatical=ficha.classe_gramatical,
+            definicao=ficha.definicao,
+        )
+        if ficha.abonacao:
+            citacoes = [{'citacao': ficha.abonacao, 'fonte': ficha.fonte, 'link': ''}]
 
     if request.method == 'POST':
         valores = {campo: request.POST.get(campo, '') for campo in valores}
@@ -236,6 +255,7 @@ def enviar(request):
         'valores': valores,
         'citacoes': citacoes,
         'erros': erros,
+        'ficha': ficha,
         'classes': conteudo.CLASSES_GRAMATICAIS,
         'sugestoes_tags': [t['nome'] for t in indice_facetas.obter()['tags'][:6]],
     })
