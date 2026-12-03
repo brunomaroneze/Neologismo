@@ -180,6 +180,15 @@ a:hover { text-decoration-thickness: 2px; }
   margin: 0 0 1rem;
 }
 .titulo-1 em { font-style: italic; font-weight: 400; color: var(--ameixa); }
+.titulo-1__slogan {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.45em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ameixa);
+}
 
 .titulo-2 {
   font-family: var(--serifa);

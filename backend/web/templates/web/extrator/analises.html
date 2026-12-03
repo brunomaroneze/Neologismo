@@ -1,13 +1,13 @@
 {% extends 'web/base.html' %}
 {% load verbetes %}
 
-{% block titulo %}Meus arquivos — Extrator — Neoscópio{% endblock %}
+{% block titulo %}Meus arquivos — Lexplorer — Neoscópio{% endblock %}
 {% block meta %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block conteudo %}
 <div class="conteiner secao">
   <span class="rotulo">Ferramenta</span>
-  <h1 class="titulo-1">Extrator de neologismos</h1>
+  <h1 class="titulo-1">Lexplorer <span class="titulo-1__slogan">o extrator de neologismos do Neoscópio</span></h1>
   {% include 'web/extrator/_abas.html' %}
 
   <p class="lead">Os arquivos TXT que você enviou. Quando a análise termina, a planilha fica aqui por {{ dias_guardada }} dias. O texto do arquivo é apagado assim que é processado.</p>
