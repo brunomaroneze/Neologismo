@@ -34,6 +34,7 @@ class VerbeteForm(forms.ModelForm):
             'contexto_uso': 'Frase de exemplo',
             'elaborado_por': 'Elaborado por',
         }
+        help_texts = {'definicao': 'Opcional.'}
         widgets = {
             'definicao': forms.Textarea(attrs={'rows': 5}),
             'contexto_uso': forms.Textarea(attrs={'rows': 3}),
@@ -52,7 +53,11 @@ class VerbeteForm(forms.ModelForm):
         return self._validar('validate_titulo', self.cleaned_data['titulo'])
 
     def clean_definicao(self):
-        return self._validar('validate_definicao', self.cleaned_data['definicao'])
+        # Opcional para a equipe (issue #50); se vier, segue a regra do envio.
+        definicao = self.cleaned_data['definicao'].strip()
+        if not definicao:
+            return ''
+        return self._validar('validate_definicao', definicao)
 
     def clean_tags(self):
         brutas = [t for t in self.cleaned_data['tags'].split(',') if t.strip()]

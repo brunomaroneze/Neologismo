@@ -2,13 +2,13 @@
 {% load verbetes %}
 
 {% block titulo %}{{ verbete.titulo }} — Neoscópio{% endblock %}
-{% block descricao %}{{ verbete.definicao|truncatechars:160 }}{% endblock %}
+{% block descricao %}{% if verbete.tem_definicao %}{{ verbete.definicao|truncatechars:160 }}{% else %}{{ verbete.titulo|lower }}: neologismo do português brasileiro registrado no Neoscópio.{% endif %}{% endblock %}
 {% block meta %}
   <link rel="canonical" href="{{ endereco }}">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Neoscópio">
   <meta property="og:title" content="{{ verbete.titulo }} — Neoscópio">
-  <meta property="og:description" content="{{ verbete.definicao|truncatechars:200 }}">
+  <meta property="og:description" content="{% if verbete.tem_definicao %}{{ verbete.definicao|truncatechars:200 }}{% else %}{{ verbete.titulo|lower }}: neologismo do português brasileiro registrado no Neoscópio.{% endif %}">
   <meta property="og:url" content="{{ endereco }}">
   <meta name="twitter:card" content="summary">
   {% if verbete.status != 'aprovado' %}<meta name="robots" content="noindex">{% endif %}
@@ -37,7 +37,7 @@
       </div>
 
       <h1 class="verbete__titulo">{{ verbete.titulo|lower }}</h1>
-      <p class="verbete__definicao">{{ verbete.definicao }}</p>
+      {% if verbete.tem_definicao %}<p class="verbete__definicao">{{ verbete.definicao }}</p>{% endif %}
 
       <dl class="ficha">
         <div><dt>Autor</dt><dd>{{ verbete.autor.username }}</dd></div>

@@ -125,6 +125,18 @@ class ConsultaTests(BaseWeb):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
 
 
+class VerbeteSemDefinicaoTests(BaseWeb):
+    def test_pagina_do_verbete_sem_definicao(self):
+        """Issue #50: verbete registrado pela equipe sem definição."""
+        verbete = criar_verbete(self.autor, 'Desver', definicao='')
+
+        resposta = self.client.get(reverse('web:verbete', args=[verbete.pk]))
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertNotContains(resposta, 'verbete__definicao')
+        self.assertContains(resposta, 'neologismo do português brasileiro registrado no Neoscópio')
+
+
 class AssistenteTests(BaseWeb):
     def test_respostas_prontas_em_todas_as_paginas(self):
         for nome in ('web:inicio', 'web:sobre', 'web:equipe'):

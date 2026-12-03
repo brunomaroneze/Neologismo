@@ -567,6 +567,12 @@ class ValidacaoTests(SemThrottleMixin, APITestCase):
         self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn('definicao', resposta.data)
 
+    def test_api_ainda_exige_definicao(self):
+        """O modelo aceita verbete sem definição, mas o envio público não."""
+        resposta = self._post(definicao='')
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn('definicao', resposta.data)
+
     def test_tags_sao_deduplicadas_e_normalizadas(self):
         resposta = self._post(tags=['Gíria', ' gíria ', 'Anglicismo', ''])
         self.assertEqual(resposta.status_code, status.HTTP_201_CREATED)

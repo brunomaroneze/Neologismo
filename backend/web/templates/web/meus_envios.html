@@ -25,7 +25,7 @@
             <span class="situacao situacao--{{ verbete.status }}">{% for chave, rotulo in status_rotulo.items %}{% if chave == verbete.status %}{{ rotulo }}{% endif %}{% endfor %}</span>
           </div>
           <p class="item__meta">{{ verbete.classe_gramatical }} · {{ verbete.data_criacao|data_curta }}</p>
-          <p class="item__definicao">{{ verbete.definicao }}</p>
+          {% if verbete.tem_definicao %}<p class="item__definicao">{{ verbete.definicao }}</p>{% endif %}
           {% if verbete.status == 'rejeitado' and verbete.motivo_rejeicao %}
             <div class="motivo"><strong>Motivo da rejeição</strong>{{ verbete.motivo_rejeicao }}</div>
           {% elif verbete.status == 'pendente' %}
