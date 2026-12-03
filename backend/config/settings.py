@@ -158,6 +158,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'config.context_processors.versao',
             ],
         },
     },
@@ -412,6 +413,18 @@ LOGGING = {
 # e-mails (recuperação de senha, aviso de moderação) — sem ele o link sairia
 # apontando para localhost em produção.
 SITE_URL = os.getenv('SITE_URL', 'http://localhost:8000').rstrip('/')
+
+# --- Versão e DOI -------------------------------------------------------------
+
+# Vêm da imagem Docker: o pipeline de entrega passa a tag (`v1.0.0` -> `1.0.0`)
+# ou o nome da branch, e o commit, como build-args. Fora do Docker ficam os
+# valores de desenvolvimento. O processo de versão está em docs/VERSIONAMENTO.md.
+VERSAO = os.getenv('VERSAO', '').strip() or 'dev'
+COMMIT = os.getenv('COMMIT', '').strip()[:7]
+
+# DOI do Zenodo (o "concept DOI", que aponta sempre para a versão mais nova).
+# Vazio até a primeira versão ser arquivada; aí entra no .env da VPS.
+DOI = os.getenv('DOI', '').strip()
 
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Neoscópio <nao-responda@localhost>')
 SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)

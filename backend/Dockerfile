@@ -42,6 +42,13 @@ RUN mkdir -p /app/staticfiles /app/media \
 
 USER neoscopio
 
+# Identificação da versão, preenchida pelo pipeline de entrega (cd.yml).
+# Fica no fim para que mudar de versão não invalide o cache das camadas acima.
+ARG VERSAO=dev
+ARG COMMIT=
+ENV VERSAO=$VERSAO \
+    COMMIT=$COMMIT
+
 EXPOSE 8000
 
 ENTRYPOINT ["/app/entrypoint.sh"]

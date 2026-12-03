@@ -1,0 +1,56 @@
+# Metadados de citação. O GitHub mostra "Cite this repository" a partir deste
+# arquivo, e o Zenodo o usa para descrever cada versão arquivada.
+# Como lançar uma versão e obter o DOI: docs/VERSIONAMENTO.md.
+cff-version: 1.2.0
+message: Se usar o Neoscópio em um trabalho, cite-o com os metadados abaixo.
+type: software
+title: "Neoscópio: banco de neologismos do português brasileiro"
+abstract: >-
+  Banco colaborativo de neologismos do português brasileiro. Qualquer pessoa
+  envia uma palavra; a equipe modera; o que é aprovado entra no banco público.
+  Projeto de iniciação científica da Universidade Federal do Espírito Santo
+  (UFES) e da Universidade Federal da Grande Dourados (UFGD).
+# Autoria: integrantes atuais listados em backend/web/data/equipe.json.
+authors:
+  - given-names: Ana Maria Ribeiro
+    name-particle: de
+    family-names: Jesus
+  - given-names: Bruno Oliveira
+    family-names: Maroneze
+  - given-names: Ana Leticia Salazar
+    family-names: Ribeiro
+  - given-names: Augusto Vinicius Alves
+    name-particle: de
+    family-names: Sá
+  - given-names: Gabriela Garcia
+    family-names: Tavares
+  - given-names: Julia Damascena
+    family-names: Magnavita
+  - given-names: Julia de Carvalho Lyra
+    family-names: Ribeiro
+  - given-names: João Victor Candido
+    family-names: Ifran
+  - given-names: Larissa Duarte Santos
+    family-names: Pinto
+  - given-names: Marcus Lourical Neves
+    family-names: Filho
+  - given-names: Matheus Lima
+    family-names: Jardim
+  - given-names: Romulo Ferreira
+    name-particle: dos
+    family-names: Santos
+  - given-names: Vinicius Willian
+    family-names: Ramires
+  - given-names: Vitor Hugo Lozano
+    family-names: Dauzacker
+repository-code: https://github.com/brunomaroneze/Neologismo
+url: https://www.neoscopio.com.br
+# license: definir antes da 1.0 (o repositório ainda não tem LICENSE).
+keywords:
+  - neologismos
+  - lexicologia
+  - português brasileiro
+  - linguística
+  - neologia
+# Preencher com o concept DOI depois da primeira versão no Zenodo:
+# doi: 10.5281/zenodo.XXXXXXX
