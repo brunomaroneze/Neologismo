@@ -54,6 +54,9 @@ class NeologismoSerializer(serializers.ModelSerializer):
             'motivo_rejeicao', 'reativado_em', 'moderado_em',
             'data_criacao', 'data_atualizacao',
         ]
+        # O modelo aceita verbete sem definição (registro pela equipe, issue
+        # #50), mas quem envia pela API ainda precisa descrever a palavra.
+        extra_kwargs = {'definicao': {'required': True, 'allow_blank': False}}
 
     def get_total_likes(self, obj) -> int:
         anotado = getattr(obj, 'likes_count', None)

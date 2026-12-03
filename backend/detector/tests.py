@@ -455,6 +455,29 @@ class PainelDetectorTests(TestCase):
         self.assertEqual(Neologismo.objects.get(titulo='chatgptização').status, Neologismo.APROVADO)
 
 
+    def test_registro_pela_equipe_dispensa_definicao(self):
+        """Issue #50: a equipe registra a partir do extrator sem definição."""
+        self.client.login(username='moderadora', password=SENHA)
+
+        resposta = self.client.post(
+            reverse('web:painel_detector_registrar'), {**self.VERBETE, 'definicao': ''},
+        )
+
+        self.assertEqual(resposta.status_code, 302)
+        novo = Neologismo.objects.get(titulo='chatgptização')
+        self.assertEqual(novo.definicao, '')
+        self.assertFalse(novo.tem_definicao)
+
+    def test_definicao_informada_ainda_segue_o_minimo(self):
+        self.client.login(username='moderadora', password=SENHA)
+
+        resposta = self.client.post(
+            reverse('web:painel_detector_registrar'), {**self.VERBETE, 'definicao': 'curta'},
+        )
+
+        self.assertContains(resposta, 'ao menos 10 caracteres')
+        self.assertFalse(Neologismo.objects.exists())
+
 class FichasTests(TestCase):
     def setUp(self):
         cache.clear()
