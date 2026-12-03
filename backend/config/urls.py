@@ -57,5 +57,6 @@ urlpatterns = [
 
     # Site (páginas renderizadas pelo Django). Por último: as rotas acima têm
     # prefixo próprio e não podem ser sombreadas por uma página.
+    path('', include('blog.urls')),
     path('', include('web.urls')),
 ]

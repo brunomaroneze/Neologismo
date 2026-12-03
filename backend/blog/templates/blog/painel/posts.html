@@ -1,0 +1,65 @@
+{% extends 'web/painel/base.html' %}
+{% load verbetes %}
+{% block titulo_painel %}Blog{% endblock %}
+{% block titulo_h1 %}Blog{% endblock %}
+{% block painel %}
+<div class="filtros-painel">
+  <a class="botao botao--pequeno" href="{% url 'blog:painel_novo' %}">Escrever um post</a>
+  <form method="get" data-autoenvio>
+    <label class="visualmente-oculto" for="situacao">Situação</label>
+    <select class="seletor" id="situacao" name="situacao">
+      <option value="">Todos os posts</option>
+      <option value="publicado" {% if situacao == 'publicado' %}selected{% endif %}>Publicados</option>
+      <option value="rascunho" {% if situacao == 'rascunho' %}selected{% endif %}>Rascunhos</option>
+    </select>
+    <noscript><button class="botao botao--discreto botao--pequeno" type="submit">Filtrar</button></noscript>
+  </form>
+  <a href="{% url 'blog:lista' %}">Ver o blog</a>
+</div>
+
+<p class="nota">Pesquisadores e administradores escrevem e publicam. Cada pessoa edita os próprios posts; administradores editam e apagam qualquer um.</p>
+
+{% if pagina.object_list %}
+<div class="tabela-rolagem cartao cartao--sem-respiro">
+  <table class="tabela tabela--responsiva">
+    <thead>
+      <tr><th scope="col">Título</th><th scope="col">Autor</th><th scope="col">Situação</th><th scope="col">Data</th><th scope="col">Números</th><th scope="col"><span class="visualmente-oculto">Ações</span></th></tr>
+    </thead>
+    <tbody>
+      {% for post in pagina.object_list %}
+        <tr>
+          <td data-rotulo="Título"><a href="{{ post.get_absolute_url }}"><strong>{{ post.titulo }}</strong></a></td>
+          <td data-rotulo="Autor">{{ post.nome_autor }}</td>
+          <td data-rotulo="Situação">{% if post.publicado %}<span class="situacao situacao--aprovado">Publicado</span>{% else %}<span class="situacao situacao--pendente">Rascunho</span>{% endif %}</td>
+          <td data-rotulo="Data">{{ post.publicado_em|default:post.criado_em|data_curta }}</td>
+          <td data-rotulo="Números">{{ post.visualizacoes }} visualizaç{{ post.visualizacoes|pluralize:"ão,ões" }} · {{ post.total_comentarios }} comentário{{ post.total_comentarios|pluralize }}</td>
+          <td class="tabela__acoes">
+            {% if post.editavel %}
+              <a class="botao botao--secundario botao--pequeno" href="{% url 'blog:painel_editar' post.pk %}">Editar<span class="visualmente-oculto"> {{ post.titulo }}</span></a>
+              <details class="rejeitar">
+                <summary class="botao botao--discreto botao--pequeno">Apagar</summary>
+                <form class="rejeitar__corpo" method="post" action="{% url 'blog:painel_remover' post.pk %}">
+                  {% csrf_token %}
+                  <p class="conta-texto">Apagar "{{ post.titulo }}" e os comentários dele? Não dá para desfazer.</p>
+                  <div class="acoes">
+                    <button class="botao botao--perigo botao--pequeno" type="submit">Apagar</button>
+                    <button class="botao botao--discreto botao--pequeno" type="button" data-fechar-detalhes>Cancelar</button>
+                  </div>
+                </form>
+              </details>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include 'web/_paginacao.html' %}
+{% else %}
+  <div class="vazio">
+    <p class="vazio__titulo">Nenhum post ainda</p>
+    <p>Escreva o primeiro texto do blog.</p>
+    <div class="botoes"><a class="botao" href="{% url 'blog:painel_novo' %}">Escrever um post</a></div>
+  </div>
+{% endif %}
+{% endblock %}

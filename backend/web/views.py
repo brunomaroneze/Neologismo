@@ -20,6 +20,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
+from blog.models import Post
 from detector.models import FichaPessoal
 from neologismo import consultas
 from neologismo import facetas as indice_facetas
@@ -386,9 +387,12 @@ def sitemap(request):
             'base': request.build_absolute_uri('/').rstrip('/'),
             'paginas': [
                 reverse(nome)
-                for nome in ('web:inicio', 'web:sobre', 'web:equipe', 'web:referencias')
+                for nome in (
+                    'web:inicio', 'web:sobre', 'web:equipe', 'web:referencias', 'blog:lista',
+                )
             ],
             'verbetes': verbetes,
+            'posts': Post.objects.filter(situacao=Post.PUBLICADO).values('slug', 'atualizado_em'),
         },
         content_type='application/xml',
     )

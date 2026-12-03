@@ -1,0 +1,75 @@
+{% extends 'web/base.html' %}
+{% block titulo %}{{ post.titulo }} — Blog — Neoscópio{% endblock %}
+{% block descricao %}{{ post.resumo|truncatechars:160 }}{% endblock %}
+{% block meta %}
+  {% if not post.publicado %}<meta name="robots" content="noindex">{% endif %}
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ post.titulo }}">
+  <meta property="og:description" content="{{ post.resumo|truncatechars:200 }}">
+{% endblock %}
+
+{% block conteudo %}
+<div class="blog">
+  {% include 'blog/_capa.html' %}
+  <div class="conteiner blog__grade">
+    <div class="blog__feed">
+      <p><a class="voltar" href="{% url 'blog:lista' %}">‹ Voltar</a></p>
+
+      {% if not post.publicado %}
+        <div class="aviso aviso--info"><p><strong>Rascunho.</strong> Só a equipe vê esta página até o post ser publicado.</p></div>
+      {% endif %}
+
+      <article class="blog-cartao blog-post blog-post--inteiro">
+        <div class="blog-post__topo">
+          {% include 'blog/_autor.html' with item=post data=post.publicado_em|default:post.criado_em %}
+          {% if pode_editar %}<a class="botao botao--discreto botao--pequeno" href="{% url 'blog:painel_editar' post.pk %}">Editar</a>{% endif %}
+        </div>
+        <h1 class="blog-post__titulo">{{ post.titulo }}</h1>
+        <div class="blog-conteudo">{{ post.conteudo|safe }}</div>
+
+        <div class="blog-post__rodape">
+          {% if post.publicado %}
+            {% include 'blog/_curtir.html' %}
+          {% endif %}
+          {% include 'blog/_numeros.html' %}
+        </div>
+      </article>
+
+      {% if post.publicado %}
+      <section class="blog-cartao blog-comentarios" id="comentarios" aria-labelledby="titulo-comentarios">
+        <h2 class="blog-comentarios__titulo" id="titulo-comentarios">{{ comentarios|length }} comentário{{ comentarios|length|pluralize }}</h2>
+
+        {% if user.is_authenticated %}
+          <form class="blog-comentarios__form" method="post" action="{% url 'blog:comentar' post.slug %}">
+            {% csrf_token %}
+            <label class="campo__rotulo" for="{{ form.texto.id_for_label }}">{{ form.texto.label }}</label>
+            {{ form.texto }}
+            <div class="acoes"><button class="botao botao--pequeno" type="submit">Comentar</button></div>
+          </form>
+        {% else %}
+          <p class="nota"><a href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}%23comentarios">Entre na sua conta</a> para escrever um comentário.</p>
+        {% endif %}
+
+        {% if comentarios %}
+          <p class="blog-comentarios__ordem">Ordenar por: <strong>Mais recente</strong></p>
+          <ul class="blog-comentarios__lista">
+            {% for comentario in comentarios %}
+              <li class="blog-comentario">
+                {% include 'blog/_autor.html' with item=comentario data=comentario.criado_em %}
+                <p class="blog-comentario__texto">{{ comentario.texto|linebreaksbr }}</p>
+                {% if comentario.pode_apagar %}
+                  <form method="post" action="{% url 'blog:comentario_remover' comentario.pk %}">
+                    {% csrf_token %}<button class="botao botao--link botao--pequeno" type="submit">Apagar</button>
+                  </form>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+    {% include 'blog/_lateral.html' %}
+  </div>
+</div>
+{% endblock %}

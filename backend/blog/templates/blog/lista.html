@@ -1,0 +1,33 @@
+{% extends 'web/base.html' %}
+{% block titulo %}Blog — Neoscópio{% endblock %}
+{% block descricao %}Textos da equipe do Neoscópio sobre os processos de criação neológica no português brasileiro.{% endblock %}
+
+{% block conteudo %}
+<div class="blog">
+  {% include 'blog/_capa.html' %}
+  <div class="conteiner blog__grade">
+    <section class="blog__feed" aria-label="Posts">
+      {% if user.is_staff %}<p class="blog__escrever"><a class="botao botao--pequeno" href="{% url 'blog:painel_novo' %}">Escrever um post</a></p>{% endif %}
+      {% for post in pagina %}
+        <article class="blog-cartao blog-post">
+          {% include 'blog/_autor.html' with item=post data=post.publicado_em %}
+          <h2 class="blog-post__titulo"><a href="{{ post.get_absolute_url }}">{{ post.titulo }}</a></h2>
+          <p class="blog-post__resumo">{{ post.resumo }}</p>
+          <p><a class="blog-post__mais" href="{{ post.get_absolute_url }}" aria-label="Saiba mais: {{ post.titulo }}">Saiba mais</a></p>
+          <div class="blog-post__rodape">
+            {% include 'blog/_curtir.html' %}
+            {% include 'blog/_numeros.html' %}
+          </div>
+        </article>
+      {% empty %}
+        <div class="blog-cartao vazio">
+          <p class="vazio__titulo">Nenhum post por enquanto</p>
+          <p>Os textos da equipe vão aparecer aqui.</p>
+        </div>
+      {% endfor %}
+      {% include 'web/_paginacao.html' %}
+    </section>
+    {% include 'blog/_lateral.html' %}
+  </div>
+</div>
+{% endblock %}

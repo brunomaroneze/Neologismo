@@ -46,6 +46,7 @@
             <li><a href="{% url 'web:inicio' %}" {% if nome == 'inicio' %}aria-current="page"{% endif %}>Explorar</a></li>
             <li><a href="{% url 'web:enviar' %}" {% if nome == 'enviar' %}aria-current="page"{% endif %}>Enviar</a></li>
             <li><a href="{% url 'web:extrator' %}" {% if '/extrator' in request.path %}aria-current="page"{% endif %}>Extrator</a></li>
+            <li><a href="{% url 'blog:lista' %}" {% if request.resolver_match.app_name == 'blog' and 'admin-painel' not in request.path %}aria-current="page"{% endif %}>Blog</a></li>
             <li><a href="{% url 'web:sobre' %}" {% if nome == 'sobre' %}aria-current="page"{% endif %}>Sobre</a></li>
             <li><a href="{% url 'web:equipe' %}" {% if nome == 'equipe' %}aria-current="page"{% endif %}>Equipe</a></li>
             <li><a href="{% url 'web:referencias' %}" {% if nome == 'referencias' %}aria-current="page"{% endif %}>Indicações de leitura</a></li>
@@ -110,6 +111,7 @@
         <h2>O projeto</h2>
         <ul>
           <li><a href="{% url 'web:sobre' %}">Sobre</a></li>
+          <li><a href="{% url 'blog:lista' %}">Blog</a></li>
           <li><a href="{% url 'web:equipe' %}">Equipe</a></li>
           <li><a href="{% url 'web:referencias' %}">Indicações de leitura</a></li>
         </ul>

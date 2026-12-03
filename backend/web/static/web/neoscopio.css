@@ -97,8 +97,10 @@ a:hover { text-decoration-thickness: 2px; }
 .marca { flex-shrink: 0; }
 .marca img { width: 10.5rem; }
 
-.navegacao { display: flex; align-items: center; gap: 2.25rem; flex: 1; }
-.navegacao__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.6rem; list-style: none; margin: 0; padding: 0; }
+.navegacao { display: flex; align-items: center; gap: 1.75rem; flex: 1; }
+/* Com o Blog, a equipe logada vê nove itens; o espaço menor os mantém numa
+   linha só em telas de notebook. */
+.navegacao__links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.15rem; list-style: none; margin: 0; padding: 0; }
 .navegacao__links a {
   display: block;
   padding: 0.35rem 0;
@@ -1489,4 +1491,165 @@ th[aria-sort] .ordenar__seta { color: var(--ameixa); }
 .areas-painel__nova .campo { margin: 0; }
 @media (max-width: 720px) {
   .formulario__grade, .areas-painel__nova { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --- Blog -------------------------------------------------------------------
+ * Segue a cara do grupo "Processos de criação neológica" do site antigo:
+ * faixa ameixa com a logo, fundo lilás, cards com avatar de iniciais,
+ * título em negrito, resumo com "Saiba mais" e a lista de quem escreve ao
+ * lado. As cores são misturas da paleta, como no resto do site.
+ */
+
+.blog {
+  --blog-fundo: color-mix(in srgb, var(--lilas) 34%, var(--papel));
+  --blog-cartao: color-mix(in srgb, var(--lilas) 16%, var(--papel));
+  --blog-borda: color-mix(in srgb, var(--malva) 38%, var(--papel));
+  background: var(--blog-fundo);
+  padding-bottom: 3.5rem;
+}
+
+.blog-capa { background: var(--ameixa); color: var(--papel); }
+.blog-capa__conteudo { display: flex; align-items: center; gap: 1.5rem 2.5rem; flex-wrap: wrap; padding-block: 2rem; }
+.blog-capa__logo { width: min(26rem, 100%); }
+.blog-capa__titulo { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.9rem); font-weight: 700; line-height: 1.2; }
+.blog-capa__sub { margin: 0.25rem 0 0; color: var(--lilas); font-weight: 600; letter-spacing: 0.02em; }
+
+.blog__grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: 1.5rem;
+  align-items: start;
+  padding-top: 1.75rem;
+}
+.blog__feed { display: grid; gap: 1.25rem; min-width: 0; }
+.blog__feed > p { margin: 0; }
+.blog__feed .voltar { margin-bottom: 0; }
+.blog__escrever { display: flex; justify-content: flex-end; }
+
+.blog-cartao {
+  background: var(--blog-cartao);
+  border: 1px solid var(--blog-borda);
+  border-radius: var(--raio);
+  padding: 1.35rem 1.5rem;
+}
+.blog-cartao.vazio { margin: 0; }
+
+.blog-autor { display: flex; align-items: center; gap: 0.75rem; }
+.blog-autor__avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--malva);
+  color: var(--papel);
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+.blog-autor__avatar--pequeno { width: 2.1rem; height: 2.1rem; font-size: 0.78rem; }
+.blog-autor__nome { margin: 0; font-weight: 600; line-height: 1.3; }
+.blog-autor__data { margin: 0; font-size: 0.85rem; color: var(--tinta-2); }
+
+.blog-post__topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.blog-post__titulo { margin: 1.1rem 0 0.75rem; font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+.blog-post__titulo a { color: var(--tinta); text-decoration: none; }
+.blog-post__titulo a:hover { color: var(--ameixa); text-decoration: underline; }
+.blog-post--inteiro .blog-post__titulo { font-size: clamp(1.5rem, 3vw, 2rem); }
+.blog-post__resumo { margin: 0; color: var(--tinta); overflow-wrap: anywhere; }
+.blog-post__mais { font-weight: 600; }
+.blog-post__rodape { display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem 1.25rem; margin-top: 1.5rem; }
+
+.blog-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0.85rem 0 0;
+  border-top: 1px solid var(--blog-borda);
+  font-size: 0.88rem;
+  color: var(--tinta-2);
+}
+.blog-post__rodape .blog-numeros { margin: 0; padding: 0; border: 0; }
+
+/* Texto do post (e o editor, que mostra o mesmo estilo enquanto se escreve). */
+.blog-conteudo { font-size: 1.06rem; line-height: 1.7; overflow-wrap: anywhere; }
+.blog-conteudo > :first-child { margin-top: 0; }
+.blog-conteudo p { margin: 0 0 1rem; }
+.blog-conteudo h2 { margin: 2rem 0 0.75rem; font-size: 1.25rem; color: var(--ameixa); line-height: 1.3; }
+.blog-conteudo h3 { margin: 1.5rem 0 0.5rem; font-size: 1.08rem; color: var(--malva); line-height: 1.3; }
+.blog-conteudo ul, .blog-conteudo ol { margin: 0 0 1rem; padding-left: 1.4rem; }
+.blog-conteudo li { margin-bottom: 0.3rem; }
+.blog-conteudo blockquote {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1.1rem;
+  border-left: 3px solid var(--malva);
+  background: color-mix(in srgb, var(--papel) 55%, transparent);
+  font-family: var(--serifa);
+  font-style: italic;
+}
+.blog-conteudo img { border-radius: var(--raio); margin-inline: auto; }
+.blog-conteudo hr { border: 0; border-top: 1px solid var(--blog-borda); margin: 2rem 0; }
+
+.blog-comentarios__titulo { margin: 0 0 1rem; font-size: 1.1rem; }
+.blog-comentarios__form .entrada { background: var(--papel); }
+.blog-comentarios__form .acoes { margin-top: 0.6rem; }
+.blog-comentarios__ordem { margin: 1.5rem 0 0; font-size: 0.85rem; color: var(--tinta-2); }
+.blog-comentarios__lista { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.blog-comentario { padding: 1rem 0; border-top: 1px solid var(--blog-borda); }
+.blog-comentario__texto { margin: 0.6rem 0 0; padding-left: 3.5rem; overflow-wrap: anywhere; }
+.blog-comentario form { padding-left: 3.5rem; margin-top: 0.25rem; }
+
+.blog-lateral { position: sticky; top: 1.5rem; }
+.blog-lateral__titulo { margin: 0 0 1rem; font-size: 1rem; }
+.blog-lateral__lista { display: grid; gap: 0.75rem; list-style: none; margin: 0; padding: 0; }
+.blog-lateral__lista li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.65rem; align-items: center; }
+.blog-lateral__lista .blog-autor__avatar { grid-row: span 2; }
+.blog-lateral__nome { font-weight: 600; font-size: 0.92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blog-lateral__total { font-size: 0.8rem; color: var(--tinta-2); }
+.blog-lateral__nota { margin: 1.1rem 0 0; font-size: 0.82rem; color: var(--tinta-2); }
+
+/* Editor no painel. */
+.formulario.blog-editor { max-width: 56rem; }
+.blog-editor__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem;
+  border: 1px solid var(--filete-forte);
+  border-bottom: 0;
+  border-radius: var(--raio) var(--raio) 0 0;
+  background: var(--veu);
+}
+.blog-editor__barra button {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--tinta);
+  cursor: pointer;
+}
+.blog-editor__barra button:hover { background: var(--papel); border-color: var(--filete-forte); }
+.blog-editor__sep { width: 1px; align-self: stretch; background: var(--filete-forte); margin-inline: 0.2rem; }
+.blog-editor__area { min-height: 22rem; border-radius: 0 0 var(--raio) var(--raio); background: var(--papel); padding: 1rem 1.15rem; }
+.blog-editor__area:focus { outline: 3px solid var(--ceu); outline-offset: 0; }
+.blog-link[hidden], .blog-editor__barra[hidden], .blog-editor__area[hidden] { display: none; }
+.blog-link { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem; border: 1px solid var(--filete-forte); border-bottom: 0; background: var(--papel); }
+.blog-link .entrada { flex: 1 1 16rem; width: auto; }
+.blog-link__arquivo { cursor: pointer; }
+.blog-link__arquivo:focus-within { outline: 3px solid var(--ceu); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .blog__grade { grid-template-columns: minmax(0, 1fr); }
+  .blog-lateral { position: static; }
+}
+
+@media (max-width: 640px) {
+  .blog-cartao { padding: 1.1rem 1rem; }
+  .blog-capa__conteudo { padding-block: 1.4rem; }
+  .blog-comentario__texto, .blog-comentario form { padding-left: 0; }
 }

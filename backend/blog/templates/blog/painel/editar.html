@@ -1,0 +1,61 @@
+{% extends 'web/painel/base.html' %}
+{% load static %}
+{% block titulo_painel %}{% if post %}Editar post{% else %}Escrever um post{% endif %}{% endblock %}
+{% block titulo_h1 %}{% if post %}Editar post{% else %}Escrever um post{% endif %}{% endblock %}
+{% block painel %}
+<p><a class="voltar" href="{% url 'blog:painel_posts' %}">← Voltar aos posts</a></p>
+
+<form class="formulario cartao blog-editor" method="post" novalidate data-editor data-url-imagem="{% url 'blog:painel_imagem' %}">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="aviso aviso--error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="campo">
+    <label class="campo__rotulo" for="{{ form.titulo.id_for_label }}">Título</label>
+    {{ form.titulo }}
+    {% for erro in form.titulo.errors %}<p class="campo__erro">{{ erro }}</p>{% endfor %}
+  </div>
+
+  <div class="campo">
+    <label class="campo__rotulo" for="{{ form.conteudo.id_for_label }}" id="rotulo-conteudo">Texto</label>
+    <div class="blog-editor__barra" role="toolbar" aria-label="Formatação" aria-controls="editor-area" data-editor-barra hidden>
+      <button type="button" data-bloco="h2" title="Subtítulo">Subtítulo</button>
+      <button type="button" data-bloco="h3" title="Subtítulo menor">Subtítulo menor</button>
+      <button type="button" data-bloco="p" title="Parágrafo">Parágrafo</button>
+      <span class="blog-editor__sep" aria-hidden="true"></span>
+      <button type="button" data-comando="bold" title="Negrito"><strong>N</strong><span class="visualmente-oculto"> Negrito</span></button>
+      <button type="button" data-comando="italic" title="Itálico"><em>I</em><span class="visualmente-oculto"> Itálico</span></button>
+      <span class="blog-editor__sep" aria-hidden="true"></span>
+      <button type="button" data-comando="insertUnorderedList" title="Lista">• Lista</button>
+      <button type="button" data-comando="insertOrderedList" title="Lista numerada">1. Lista</button>
+      <button type="button" data-bloco="blockquote" title="Citação">“ Citação</button>
+      <span class="blog-editor__sep" aria-hidden="true"></span>
+      <button type="button" data-link title="Inserir link">Link</button>
+      <button type="button" data-imagem title="Inserir imagem">Imagem</button>
+    </div>
+    <div class="blog-link" data-link-painel hidden>
+      <label class="visualmente-oculto" for="editor-link">Endereço do link</label>
+      <input class="entrada" id="editor-link" type="url" placeholder="https://…" data-link-endereco>
+      <button class="botao botao--pequeno" type="button" data-link-inserir>Inserir link</button>
+      <button class="botao botao--discreto botao--pequeno" type="button" data-link-cancelar>Cancelar</button>
+    </div>
+    <div class="blog-link" data-imagem-painel hidden>
+      <label class="visualmente-oculto" for="editor-imagem-descricao">Descrição da imagem</label>
+      <input class="entrada" id="editor-imagem-descricao" maxlength="200" placeholder="Descreva a imagem para quem usa leitor de tela" data-imagem-descricao>
+      <label class="botao botao--pequeno blog-link__arquivo">Escolher imagem<input type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="visualmente-oculto" data-imagem-arquivo></label>
+      <button class="botao botao--discreto botao--pequeno" type="button" data-imagem-cancelar>Cancelar</button>
+    </div>
+    <div class="blog-conteudo blog-editor__area entrada" id="editor-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rotulo-conteudo" data-editor-area hidden></div>
+    {{ form.conteudo }}
+    <p class="campo__ajuda" data-editor-status aria-live="polite">Selecione um trecho e use a barra para formatar. Imagens até 8 MB; para vídeos ou posts do X e do Instagram, use um link.</p>
+    {% for erro in form.conteudo.errors %}<p class="campo__erro">{{ erro }}</p>{% endfor %}
+  </div>
+
+  <div class="acoes">
+    <button class="botao" type="submit" name="publicar" value="1">{% if post.publicado %}Salvar alterações{% else %}Publicar{% endif %}</button>
+    {% if not post.publicado %}<button class="botao botao--secundario" type="submit" name="rascunho" value="1">Salvar rascunho</button>{% endif %}
+    {% if post %}<a href="{{ post.get_absolute_url }}">{% if post.publicado %}Ver no blog{% else %}Pré-visualizar{% endif %}</a>{% endif %}
+  </div>
+  {% if post.publicado %}<p class="nota">Este post já está publicado; as alterações aparecem no blog assim que você salvar.</p>{% endif %}
+</form>
+<script src="{% static 'blog/editor.js' %}" defer></script>
+{% endblock %}

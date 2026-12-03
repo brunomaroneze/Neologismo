@@ -2,4 +2,5 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 {% for caminho in paginas %}  <url><loc>{{ base }}{{ caminho }}</loc></url>
 {% endfor %}{% for v in verbetes %}  <url><loc>{{ base }}{% url 'web:verbete' v.pk %}</loc><lastmod>{{ v.data_atualizacao|date:"Y-m-d" }}</lastmod></url>
+{% endfor %}{% for p in posts %}  <url><loc>{{ base }}{% url 'blog:post' p.slug %}</loc><lastmod>{{ p.atualizado_em|date:"Y-m-d" }}</lastmod></url>
 {% endfor %}</urlset>
