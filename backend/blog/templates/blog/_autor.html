@@ -1,0 +1,9 @@
+{# Avatar com iniciais, nome e data. Espera `item` (post ou comentário) e `data`. #}
+{% load blog %}
+<div class="blog-autor">
+  <span class="blog-autor__avatar" aria-hidden="true">{{ item.iniciais_autor }}</span>
+  <div>
+    <p class="blog-autor__nome">{{ item.nome_autor }}</p>
+    {% if data %}<p class="blog-autor__data"><time datetime="{{ data|date:'c' }}" title="{{ data|date:'d/m/Y H:i' }}">{{ data|data_relativa }}</time></p>{% endif %}
+  </div>
+</div>

@@ -34,6 +34,7 @@ jsonschema==4.26.0
 MarkupSafe==3.0.4
 murmurhash==1.0.16
 narwhals==2.29.0
+nh3==0.3.8
 numpy==2.5.5
 oauthlib==4.0.1
 packaging==26.4

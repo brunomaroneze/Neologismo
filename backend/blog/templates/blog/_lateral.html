@@ -1,0 +1,19 @@
+<aside class="blog-lateral" aria-labelledby="quem-escreve">
+  <div class="blog-cartao">
+    <h2 class="blog-lateral__titulo" id="quem-escreve">Quem escreve</h2>
+    {% if autores %}
+      <ul class="blog-lateral__lista">
+        {% for pessoa in autores %}
+          <li>
+            <span class="blog-autor__avatar blog-autor__avatar--pequeno" aria-hidden="true">{{ pessoa.iniciais }}</span>
+            <span class="blog-lateral__nome">{{ pessoa.nome }}</span>
+            <span class="blog-lateral__total">{{ pessoa.total_posts }} post{{ pessoa.total_posts|pluralize }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="nota">Ainda não há posts publicados.</p>
+    {% endif %}
+    <p class="blog-lateral__nota">Os textos são escritos por pesquisadores e professores do projeto.</p>
+  </div>
+</aside>

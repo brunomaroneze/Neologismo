@@ -113,6 +113,7 @@ INSTALLED_APPS = [
     'usuario',
     'web',
     'detector',
+    'blog',
     'drf_spectacular',
 
     # contas: cadastro, login social, confirmação de e-mail e senha

@@ -17,6 +17,8 @@ LIMITES = {
     # Cada análise de texto colado ocupa um worker por alguns segundos.
     'extrator': (60, 3600),
     'ficha': (300, 3600),
+    'comentario': (20, 3600),
+    'imagem_blog': (60, 3600),
 }
 
 
