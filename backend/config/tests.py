@@ -3,7 +3,8 @@ import subprocess
 import sys
 
 from django.conf import settings
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 
 
 class ConfiguracaoTests(SimpleTestCase):
@@ -50,3 +51,29 @@ class ConfiguracaoTests(SimpleTestCase):
     def test_producao_aceita_secret_key_forte(self):
         resultado = self._carregar_settings('k8Jd2-' * 12)
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
+
+
+@override_settings(VERSAO='1.0.0', COMMIT='abc1234', DOI='')
+class VersaoTests(TestCase):
+    """Versão e DOI no rodapé e no health (docs/VERSIONAMENTO.md)."""
+
+    def test_versao_oficial_no_rodape(self):
+        resposta = self.client.get(reverse('web:sobre'))
+        self.assertContains(resposta, 'Versão 1.0.0')
+        self.assertNotContains(resposta, 'desenvolvimento')
+        self.assertNotContains(resposta, 'DOI')
+
+    @override_settings(VERSAO='develop')
+    def test_branch_aparece_como_desenvolvimento(self):
+        resposta = self.client.get(reverse('web:sobre'))
+        self.assertContains(resposta, 'Versão de desenvolvimento (develop · abc1234)')
+
+    @override_settings(DOI='10.5281/zenodo.123')
+    def test_doi_vira_link(self):
+        resposta = self.client.get(reverse('web:sobre'))
+        self.assertContains(resposta, 'href="https://doi.org/10.5281/zenodo.123"')
+
+    def test_health_informa_versao(self):
+        dados = self.client.get('/api/health/').json()
+        self.assertEqual(dados['versao'], '1.0.0')
+        self.assertEqual(dados['commit'], 'abc1234')

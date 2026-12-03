@@ -118,6 +118,9 @@
     <div class="rodape__base">
       <div class="conteiner">
         <p>© {% now "Y" %} Neoscópio — projeto de iniciação científica. Universidade Federal do Espírito Santo (UFES) · Av. Fernando Ferrari, 514 – Goiabeiras, Vitória – ES, 29075-910. Universidade Federal da Grande Dourados (UFGD) · Dourados – MS.</p>
+        <p>
+          {% if versao.oficial %}Versão {{ versao.numero }}{% else %}Versão de desenvolvimento{% if versao.numero != 'dev' %} ({{ versao.numero }}{% if versao.commit %} · {{ versao.commit }}{% endif %}){% endif %}{% endif %}{% if versao.doi %} · DOI: <a href="https://doi.org/{{ versao.doi }}" target="_blank" rel="noopener">{{ versao.doi }}</a>{% endif %}
+        </p>
       </div>
     </div>
   </footer>
