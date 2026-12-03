@@ -455,6 +455,25 @@ class PainelDetectorTests(TestCase):
         self.assertEqual(Neologismo.objects.get(titulo='chatgptização').status, Neologismo.APROVADO)
 
 
+    def test_elaborado_por_vem_preenchido_com_quem_esta_logado(self):
+        """Issue #49: nome do perfil, ou o nome de usuário se não houver."""
+        self.client.login(username='moderadora', password=SENHA)
+        form = self.client.get(reverse('web:painel_detector_registrar')).context['form']
+        self.assertEqual(form['elaborado_por'].value(), 'moderadora')
+
+        self.moderadora.first_name, self.moderadora.last_name = 'Ana', 'Ribeiro'
+        self.moderadora.save()
+        form = self.client.get(reverse('web:painel_detector_registrar')).context['form']
+        self.assertEqual(form['elaborado_por'].value(), 'Ana Ribeiro')
+
+    def test_elaborado_por_editado_prevalece(self):
+        self.client.login(username='moderadora', password=SENHA)
+
+        self.client.post(
+            reverse('web:painel_detector_registrar'), {**self.VERBETE, 'elaborado_por': 'Equipe UFGD'},
+        )
+
+        self.assertEqual(Neologismo.objects.get(titulo='chatgptização').elaborado_por, 'Equipe UFGD')
     def test_registro_pela_equipe_dispensa_definicao(self):
         """Issue #50: a equipe registra a partir do extrator sem definição."""
         self.client.login(username='moderadora', password=SENHA)

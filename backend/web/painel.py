@@ -611,6 +611,9 @@ def detector_registrar(request):
         'titulo': request.GET.get('palavra', ''),
         'classe_gramatical': request.GET.get('classe', ''),
         'tipologia': request.GET.get('processo', ''),
+        # Issue #49: quem registra é quem elaborou, salvo se editar o campo.
+        # O nome vem do perfil; sem nome cadastrado, fica o nome de usuário.
+        'elaborado_por': request.user.get_full_name() or request.user.username,
     }
     frase = request.POST.get('citacao', request.GET.get('frase', '')).strip()
     fonte = request.POST.get('fonte', request.GET.get('fonte', '')).strip()[:200]
