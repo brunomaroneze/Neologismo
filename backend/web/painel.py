@@ -1,10 +1,13 @@
 """Painel do administrador: moderação de verbetes, usuários e equipe.
 
-Dois níveis de acesso:
-- moderação (is_staff): visão geral, fila de verbetes (ver e editar) e envio
-  de verbetes para validação;
-- administração (is_admin ou superusuário): também aprova, rejeita e reativa
-  verbetes, e gerencia usuários e equipe.
+Os três tipos de usuário (issue #52):
+- usuário comum: envia neologismos e usa o extrator; as fichas que guarda são
+  só dele e só chegam ao projeto se ele quiser enviá-las;
+- pesquisador do projeto (is_staff): bolsista de IC, mestrando ou doutorando.
+  Vê o painel, edita a fila e registra candidatos do extrator, que entram como
+  pendentes para um administrador validar;
+- administrador (is_admin ou superusuário): professor do projeto. Também
+  aprova, rejeita e reativa verbetes, e gerencia usuários e equipe.
 """
 
 from datetime import timedelta
@@ -245,9 +248,16 @@ def editar_verbete(request, pk):
 # --- Usuários ----------------------------------------------------------------------
 
 PAPEIS = {
-    'leitor': 'Leitor',
-    'moderador': 'Moderador',
+    'comum': 'Usuário comum',
+    'pesquisador': 'Pesquisador',
     'administrador': 'Administrador',
+}
+
+# Rótulos do filtro da lista de usuários.
+PAPEIS_PLURAL = {
+    'comum': 'Usuários comuns',
+    'pesquisador': 'Pesquisadores',
+    'administrador': 'Administradores',
 }
 
 
@@ -255,8 +265,8 @@ def papel_de(usuario):
     if usuario.is_superuser or usuario.is_admin:
         return 'administrador'
     if usuario.is_staff:
-        return 'moderador'
-    return 'leitor'
+        return 'pesquisador'
+    return 'comum'
 
 
 @admin_required
@@ -277,9 +287,9 @@ def usuarios(request):
         qs = qs.filter(Q(username__icontains=busca) | Q(email__icontains=busca))
     if papel == 'administrador':
         qs = qs.filter(Q(is_superuser=True) | Q(is_admin=True))
-    elif papel == 'moderador':
+    elif papel == 'pesquisador':
         qs = qs.filter(is_staff=True, is_superuser=False, is_admin=False)
-    elif papel == 'leitor':
+    elif papel == 'comum':
         qs = qs.filter(is_staff=False)
     elif papel == 'inativos':
         qs = qs.filter(is_active=False)
@@ -287,10 +297,12 @@ def usuarios(request):
     pagina = Paginator(qs, POR_PAGINA).get_page(request.GET.get('pagina'))
     for usuario in pagina.object_list:
         usuario.papel = papel_de(usuario)
+        usuario.papel_rotulo = PAPEIS[usuario.papel]
 
     return render(request, 'web/painel/usuarios.html', _contexto(
         request, 'usuarios',
         pagina=pagina, busca=busca, papel=papel, papeis=PAPEIS,
+        papeis_plural=PAPEIS_PLURAL,
     ))
 
 
@@ -317,7 +329,7 @@ def usuario_acao(request, pk, acao):
         if novo not in PAPEIS:
             raise Http404
         alvo.is_admin = novo == 'administrador'
-        alvo.is_staff = novo in ('moderador', 'administrador')
+        alvo.is_staff = novo in ('pesquisador', 'administrador')
         alvo.save(update_fields=['is_admin', 'is_staff'])
         messages.success(request, f'{alvo.username} agora é {PAPEIS[novo].lower()}.')
     elif acao == 'desativar':
@@ -612,7 +624,7 @@ def detector_registrar(request):
             novo.save()
             if frase:
                 Contexto.objects.create(neologismo=novo, citacao=frase, fonte=fonte)
-            # Publicar direto é só para administradores; o moderador envia
+            # Publicar direto é só para administradores; o pesquisador envia
             # para validação, e um administrador aprova na fila do painel.
             if 'aprovar' in request.POST and e_administrador(request.user):
                 moderacao.aprovar(novo, request.user)

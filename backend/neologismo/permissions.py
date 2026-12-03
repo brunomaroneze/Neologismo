@@ -4,7 +4,7 @@ from rest_framework import permissions
 class EhAdministrador(permissions.BasePermission):
     """Só administradores do projeto (is_admin) ou superusuários.
 
-    `IsAdminUser` do DRF olha `is_staff`, que os moderadores também têm. A
+    `IsAdminUser` do DRF olha `is_staff`, que os pesquisadores também têm. A
     validação de verbetes (aprovar, rejeitar, reativar) é dos administradores.
     """
 
