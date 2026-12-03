@@ -9,6 +9,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
+from . import imagens
 from .html import limpar, resumo
 from .models import Comentario, Post
 
@@ -237,6 +238,19 @@ class PainelTests(BaseBlog):
         self.assertContains(resposta, 'Escreva o texto do post')
         self.assertFalse(Post.objects.exists())
 
+    def test_editor_recebe_o_conteudo_ja_limpo_do_servidor(self):
+        self.entrar(self.pesquisadora)
+
+        resposta = self.client.post(reverse('blog:painel_novo'), {
+            'titulo': '',
+            'conteudo': TEXTO + '<img src="x" onerror="alert(1)"><script>alert(1)</script>',
+            'publicar': '1',
+        })
+
+        self.assertContains(resposta, 'data-editor-area hidden>' + TEXTO)
+        self.assertNotContains(resposta, '<script>alert(1)</script>')
+        self.assertNotContains(resposta, 'onerror="alert(1)"')
+
     def test_slug_repetido_ganha_numero(self):
         self.criar('Mesmo título')
         self.assertEqual(self.criar('Mesmo título').slug, 'mesmo-titulo-2')
@@ -292,6 +306,15 @@ class ImagemTests(BaseBlog):
         with override_settings(MEDIA_ROOT=self.pasta):
             resposta = self.client.post(reverse('blog:painel_imagem'), {'imagem': falso})
         self.assertEqual(resposta.status_code, 400)
+        self.assertEqual(resposta.json(), {'detail': imagens.MENSAGEM_FORMATO})
+
+    def test_imagem_acima_do_limite(self):
+        self.entrar(self.pesquisadora)
+        pesada = SimpleUploadedFile('x.png', b'0' * (imagens.MAX_BYTES + 1), content_type='image/png')
+        with override_settings(MEDIA_ROOT=self.pasta):
+            resposta = self.client.post(reverse('blog:painel_imagem'), {'imagem': pesada})
+        self.assertEqual(resposta.status_code, 400)
+        self.assertEqual(resposta.json(), {'detail': imagens.MENSAGEM_PESADA})
 
     def test_usuario_comum_nao_envia_imagem(self):
         self.entrar(self.comum)

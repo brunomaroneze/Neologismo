@@ -1,5 +1,5 @@
 {% extends 'web/painel/base.html' %}
-{% load static %}
+{% load static blog %}
 {% block titulo_painel %}{% if post %}Editar post{% else %}Escrever um post{% endif %}{% endblock %}
 {% block titulo_h1 %}{% if post %}Editar post{% else %}Escrever um post{% endif %}{% endblock %}
 {% block painel %}
@@ -44,7 +44,7 @@
       <label class="botao botao--pequeno blog-link__arquivo">Escolher imagem<input type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="visualmente-oculto" data-imagem-arquivo></label>
       <button class="botao botao--discreto botao--pequeno" type="button" data-imagem-cancelar>Cancelar</button>
     </div>
-    <div class="blog-conteudo blog-editor__area entrada" id="editor-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rotulo-conteudo" data-editor-area hidden></div>
+    <div class="blog-conteudo blog-editor__area entrada" id="editor-area" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rotulo-conteudo" data-editor-area hidden>{{ form.conteudo.value|html_limpo }}</div>
     {{ form.conteudo }}
     <p class="campo__ajuda" data-editor-status aria-live="polite">Selecione um trecho e use a barra para formatar. Imagens até 8 MB; para vídeos ou posts do X e do Instagram, use um link.</p>
     {% for erro in form.conteudo.errors %}<p class="campo__erro">{{ erro }}</p>{% endfor %}

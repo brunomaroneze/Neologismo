@@ -87,6 +87,10 @@ def imagem(request):
         return JsonResponse({'detail': 'Nenhuma imagem enviada.'}, status=400)
     try:
         url = imagens.salvar(arquivo)
-    except imagens.ImagemInvalida as erro:
-        return JsonResponse({'detail': str(erro)}, status=400)
+    except imagens.ImagemPesada:
+        return JsonResponse({'detail': imagens.MENSAGEM_PESADA}, status=400)
+    except imagens.ImagemGrandeDemais:
+        return JsonResponse({'detail': imagens.MENSAGEM_GRANDE}, status=400)
+    except imagens.ImagemInvalida:
+        return JsonResponse({'detail': imagens.MENSAGEM_FORMATO}, status=400)
     return JsonResponse({'url': url})

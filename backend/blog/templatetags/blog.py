@@ -1,6 +1,8 @@
 from django import template
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 
+from blog.html import limpar
 from web.templatetags.verbetes import data_curta
 
 register = template.Library()
@@ -29,3 +31,13 @@ def data_relativa(valor):
     if dias < 7:
         return f'há {dias} dias'
     return data_curta(valor)
+
+
+@register.filter
+def html_limpo(valor):
+    """HTML do post passado pelo sanitizador do servidor, pronto para o editor.
+
+    O editor recebe o conteúdo já renderizado no servidor, para o navegador
+    nunca converter texto do formulário em HTML (CodeQL js/xss-through-dom).
+    """
+    return mark_safe(limpar(valor or ''))

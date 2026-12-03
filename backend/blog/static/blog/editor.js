@@ -19,7 +19,8 @@
   var textoAjuda = status.textContent;
   var selecaoGuardada = null;
 
-  area.innerHTML = campo.value;
+  // A área já chega preenchida pelo servidor com o HTML limpo (filtro
+  // html_limpo); o texto do campo nunca é reinterpretado como HTML aqui.
   campo.hidden = true;
   area.hidden = false;
   barra.hidden = false;
