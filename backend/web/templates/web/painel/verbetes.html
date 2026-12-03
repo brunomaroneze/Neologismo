@@ -56,7 +56,7 @@
             · {{ verbete.data_criacao|data_curta }}
             {% if verbete.tags %} · {{ verbete.tags|join:", " }}{% endif %}
           </p>
-          <p class="item__definicao">{{ verbete.definicao }}</p>
+          {% if verbete.tem_definicao %}<p class="item__definicao">{{ verbete.definicao }}</p>{% endif %}
 
           {% if verbete.contexto_uso %}<blockquote class="citacao"><p>&ldquo;{{ verbete.contexto_uso }}&rdquo;</p></blockquote>{% endif %}
           {% for contexto in verbete.contextos.all %}

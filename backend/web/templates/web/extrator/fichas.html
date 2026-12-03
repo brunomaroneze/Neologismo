@@ -11,6 +11,7 @@
   {% include 'web/extrator/_abas.html' %}
 
   <p class="lead">Os candidatos que você guardou. A lista é só sua: não entra no banco do Neoscópio e ninguém mais a vê. Ela fica guardada até você apagar as fichas.</p>
+  <p class="nota">Quer colaborar com o projeto? Use "Enviar ao Neoscópio" numa ficha: ela abre o formulário de envio já preenchido, e o neologismo passa pela validação da equipe antes de ser publicado. Se usar o extrator num trabalho, cite o Neoscópio.</p>
 
   {% if fichas %}
     <div class="botoes"><a class="botao" href="{% url 'web:fichas_csv' %}">Baixar a lista (CSV)</a></div>
@@ -25,6 +26,7 @@
           {% if f.definicao %}<p class="item__definicao">{{ f.definicao }}</p>{% endif %}
           {% if f.abonacao %}<blockquote class="citacao"><p>{{ f.abonacao }}</p>{% if f.fonte %}<footer>{{ f.fonte }}</footer>{% endif %}</blockquote>{% endif %}
           <div class="item__acoes">
+            <a class="botao botao--pequeno" href="{% url 'web:enviar' %}?ficha={{ f.pk }}">Enviar ao Neoscópio</a>
             <a class="botao botao--discreto botao--pequeno" href="{% url 'web:ficha' f.pk %}">Editar</a>
             <form method="post" action="{% url 'web:ficha_remover' f.pk %}">
               {% csrf_token %}<button class="botao botao--discreto botao--pequeno" type="submit">Apagar</button>

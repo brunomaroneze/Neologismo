@@ -21,7 +21,9 @@ class Neologismo(models.Model):
         db_index=True,
         help_text='Versão do título usada na URL. Gerada automaticamente.',
     )
-    definicao = models.TextField(help_text='Descrição completa do significado')
+    # Opcional desde a issue #50: a equipe registra a partir do extrator sem
+    # definição. O envio público (site e API) continua exigindo uma.
+    definicao = models.TextField(blank=True, help_text='Descrição completa do significado')
     contexto_uso = models.TextField(
         blank=True,
         help_text='Frase de exemplo demonstrando o uso',
@@ -143,7 +145,8 @@ class Neologismo(models.Model):
 
     @property
     def tem_definicao(self):
-        return self.definicao != self.DEFINICAO_AUSENTE
+        definicao = self.definicao.strip()
+        return bool(definicao) and definicao != self.DEFINICAO_AUSENTE
 
     @property
     def total_likes(self):
