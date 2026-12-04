@@ -7,7 +7,7 @@ from django.conf import settings
 from django.urls import reverse
 from rest_framework import serializers
 
-from .analise import MAX_CARACTERES
+from .analise import MAX_CARACTERES, limpar_texto
 
 
 class ExtratorEntradaSerializer(serializers.Serializer):
@@ -23,7 +23,7 @@ class ExtratorEntradaSerializer(serializers.Serializer):
     )
 
     def validate_texto(self, valor):
-        valor = valor.replace('\x00', '').strip()
+        valor = limpar_texto(valor)
         if not valor:
             raise serializers.ValidationError('O texto está vazio.')
         return valor

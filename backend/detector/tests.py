@@ -10,12 +10,19 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
-from rest_framework.throttling import ScopedRateThrottle
 
 from neologismo.models import Neologismo
+from web.limites import LIMITES
 
 from . import fila
-from .analise import MAX_CARACTERES, analisar, blocos, formas_para_conferir, separar_coladas
+from .analise import (
+    MAX_CARACTERES,
+    analisar,
+    blocos,
+    formas_para_conferir,
+    limpar_texto,
+    separar_coladas,
+)
 from .classificador import classificador
 from .exportacao import _seguro, gerar_csv
 from .models import (
@@ -679,10 +686,23 @@ class ExtratorApiTests(APITestCase):
             self.assertIn('texto', resposta.json())
 
     def test_limite_de_analises(self):
-        with patch.object(ScopedRateThrottle, 'THROTTLE_RATES', {'extrator': '1/hour'}):
+        with patch.dict(LIMITES, {'extrator': (1, 3600)}):
             primeira = self.client.post(self.url, {'texto': TEXTO}, format='json')
             segunda = self.client.post(self.url, {'texto': TEXTO}, format='json')
 
         self.assertEqual(primeira.status_code, 200)
         self.assertEqual(segunda.status_code, 429)
-        self.assertIn('Retry-After', segunda)
+        self.assertTrue(0 < int(segunda['Retry-After']) <= 3600)
+
+    def test_site_e_api_dividem_a_cota(self):
+        self.client.force_login(self.leitora)
+        with patch.dict(LIMITES, {'extrator': (1, 3600)}):
+            self.client.post(reverse('web:extrator'), {'texto': TEXTO})
+            resposta = self.client.post(self.url, {'texto': TEXTO}, format='json')
+
+        self.assertEqual(resposta.status_code, 429)
+
+
+class LimparTextoTests(SimpleTestCase):
+    def test_tira_nulos_e_espacos_das_pontas(self):
+        self.assertEqual(limpar_texto('  meu\x00 texto \n'), 'meu texto')

@@ -20,7 +20,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
-from detector.analise import MAX_CARACTERES, MAX_CARACTERES_ARQUIVO, analisar
+from detector.analise import MAX_CARACTERES, MAX_CARACTERES_ARQUIVO, analisar, limpar_texto
 from detector.exportacao import gerar_csv, gerar_csv_fichas
 from detector.fila import DIAS_GUARDADA, MAX_NA_FILA_POR_USUARIO
 from detector.models import (
@@ -63,7 +63,7 @@ def extrator(request):
         })
 
     if request.method == 'POST':
-        texto = request.POST.get('texto', '').replace('\x00', '').strip()
+        texto = limpar_texto(request.POST.get('texto', ''))
         fonte = request.POST.get('fonte', '').strip()[:200]
         if not texto:
             messages.info(request, 'Cole um texto para analisar.')
@@ -142,8 +142,7 @@ def _ler_txt(arquivo):
             break
         except UnicodeDecodeError:
             continue
-    # O Postgres não guarda o caractere nulo em campos de texto.
-    texto = texto.replace('\x00', '').strip()
+    texto = limpar_texto(texto)
     if not texto:
         return None, 'O arquivo está vazio.'
     if len(texto) > MAX_CARACTERES_ARQUIVO:

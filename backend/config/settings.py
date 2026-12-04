@@ -303,9 +303,6 @@ REST_FRAMEWORK = {
         'cadastro': os.getenv('THROTTLE_CADASTRO', '10/hour'),
         'envio': os.getenv('THROTTLE_ENVIO', '30/hour'),
         'curtida': os.getenv('THROTTLE_CURTIDA', '120/min'),
-        # Cada análise ocupa um worker por alguns segundos (spaCy): o mesmo
-        # limite do extrator no site (web/limites.py).
-        'extrator': os.getenv('THROTTLE_EXTRATOR', '60/hour'),
         # Pedir o link dispara e-mail: limite baixo, para a rota não ser
         # usada para inundar a caixa de alguém.
         'recuperar_senha': os.getenv('THROTTLE_RECUPERAR_SENHA', '5/hour'),

@@ -74,6 +74,15 @@ _nlp = None
 _trava_nlp = threading.Lock()
 
 
+def limpar_texto(texto):
+    """Texto de entrada sem caracteres nulos e sem espaços nas pontas.
+
+    O Postgres não guarda o caractere nulo em campos de texto (a sessão e a
+    fila de arquivos ficam no banco). Vale para o site e para a API.
+    """
+    return texto.replace('\x00', '').strip()
+
+
 def carregar_nlp():
     """Modelo do spaCy, carregado uma vez por processo e só quando usado."""
     global _nlp

@@ -143,7 +143,7 @@ Documentação viva em `/api/docs`. Os pontos principais:
 | `GET` | `/api/me/` | Autenticado |
 | `POST` | `/api/senha/recuperar/` | Público (dispara o e-mail; responde 200 mesmo se o e-mail não existe) |
 | `POST` | `/api/senha/redefinir/` | Público (com o `uid` e `token` do link) |
-| `POST` | `/api/extrator/` | Autenticado (experimental; 60 análises por hora) |
+| `POST` | `/api/extrator/` | Autenticado (experimental; 60 análises por hora, junto com o site) |
 | `GET` | `/api/health/` | Público (usado pelo healthcheck do container) |
 
 Listagens aceitam `?search=`, `?tag=`, `?classe=`,
@@ -169,7 +169,8 @@ O mesmo extrator do site, sem passar pelo navegador. Recebe um texto de até
 pelo envio de TXT no site) e devolve os candidatos em JSON. As palavras que a
 equipe marcou como "não é neologismo" ficam de fora para todos; as que o
 usuário descartou no site, só para ele. Limite: 60 análises por hora por
-usuário (`THROTTLE_EXTRATOR`); passou disso, a resposta é 429 com `Retry-After`.
+usuário, somadas as do site e as da API (`LIMITES` em
+`backend/web/limites.py`); passou disso, a resposta é 429 com `Retry-After`.
 
 ```bash
 # 1. Pegar o token
