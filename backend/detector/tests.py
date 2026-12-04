@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core import mail
@@ -7,11 +8,14 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APITestCase
+from rest_framework.throttling import ScopedRateThrottle
 
 from neologismo.models import Neologismo
 
 from . import fila
-from .analise import analisar, blocos, formas_para_conferir, separar_coladas
+from .analise import MAX_CARACTERES, analisar, blocos, formas_para_conferir, separar_coladas
 from .classificador import classificador
 from .exportacao import _seguro, gerar_csv
 from .models import (
@@ -611,3 +615,74 @@ class ImportarLexicoTests(TestCase):
         self.assertTrue(PalavraLexico.objects.filter(palavra='bolsonarismo').exists())
 
 
+class ExtratorApiTests(APITestCase):
+    url = '/api/extrator/'
+
+    def setUp(self):
+        cache.clear()
+        PalavraLexico.objects.bulk_create(PalavraLexico(palavra=p) for p in LEXICO)
+        self.leitora = Usuario.objects.create_user('leitora', email='leitora@exemplo.com', password=SENHA)
+        token = Token.objects.create(user=self.leitora)
+        self.client.credentials(HTTP_AUTHORIZATION=f'Token {token.key}')
+
+    def test_exige_autenticacao(self):
+        self.client.credentials()
+        resposta = self.client.post(self.url, {'texto': TEXTO}, format='json')
+        self.assertEqual(resposta.status_code, 401)
+
+    def test_devolve_os_candidatos_em_json(self):
+        autor = Usuario.objects.create_user('autora', password=SENHA)
+        existente = Neologismo.objects.create(
+            titulo='Emojificação', definicao='Uso crescente de emojis na escrita.',
+            classe_gramatical='Substantivo', autor=autor, status=Neologismo.APROVADO,
+        )
+        PalavraVolp.objects.create(palavra='adultização')
+        PalavraAtestada.objects.create(palavra='tankava', ocorrencias=2, primeiro_ano=2015)
+
+        resposta = self.client.post(self.url, {'texto': TEXTO, 'fonte': 'Jornal X'}, format='json')
+
+        self.assertEqual(resposta.status_code, 200)
+        dados = resposta.json()
+        self.assertEqual(dados['fonte'], 'Jornal X')
+        self.assertGreater(dados['total_palavras'], 0)
+        self.assertEqual(dados['total_candidatos'], len(dados['candidatos']))
+        candidatos = {c['palavra']: c for c in dados['candidatos']}
+        self.assertNotIn('maria', candidatos)
+
+        novo = candidatos['chatgptização']
+        self.assertEqual(novo['classe_gramatical'], 'Substantivo')
+        self.assertEqual(novo['ocorrencias'], 1)
+        self.assertIn('A chatgptização da escrita virou tema.', novo['frases'])
+        self.assertIsNone(novo['no_neoscopio'])
+        self.assertFalse(novo['no_volp'])
+        self.assertIsNone(novo['corpus_exclusao'])
+
+        registrado = candidatos['emojificação']['no_neoscopio']
+        self.assertEqual(registrado['id'], existente.pk)
+        self.assertTrue(registrado['url'].endswith(reverse('web:verbete', args=[existente.pk])))
+        self.assertTrue(candidatos['adultização']['no_volp'])
+        self.assertEqual(candidatos['tankava']['corpus_exclusao'], {'ocorrencias': 2, 'desde': 2015})
+        # Os que já estão no Neoscópio vêm por último.
+        self.assertEqual(dados['candidatos'][-1]['palavra'], 'emojificação')
+
+    def test_descarte_pessoal_vale_na_api(self):
+        PalavraDescartada.objects.create(usuario=self.leitora, palavra='tankava')
+
+        resposta = self.client.post(self.url, {'texto': TEXTO}, format='json')
+
+        self.assertNotIn('tankava', {c['palavra'] for c in resposta.json()['candidatos']})
+
+    def test_recusa_texto_vazio_ou_longo(self):
+        for texto in ('   ', '\x00', 'a' * (MAX_CARACTERES + 1)):
+            resposta = self.client.post(self.url, {'texto': texto}, format='json')
+            self.assertEqual(resposta.status_code, 400)
+            self.assertIn('texto', resposta.json())
+
+    def test_limite_de_analises(self):
+        with patch.object(ScopedRateThrottle, 'THROTTLE_RATES', {'extrator': '1/hour'}):
+            primeira = self.client.post(self.url, {'texto': TEXTO}, format='json')
+            segunda = self.client.post(self.url, {'texto': TEXTO}, format='json')
+
+        self.assertEqual(primeira.status_code, 200)
+        self.assertEqual(segunda.status_code, 429)
+        self.assertIn('Retry-After', segunda)

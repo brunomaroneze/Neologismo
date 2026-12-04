@@ -143,6 +143,7 @@ Documentação viva em `/api/docs`. Os pontos principais:
 | `GET` | `/api/me/` | Autenticado |
 | `POST` | `/api/senha/recuperar/` | Público (dispara o e-mail; responde 200 mesmo se o e-mail não existe) |
 | `POST` | `/api/senha/redefinir/` | Público (com o `uid` e `token` do link) |
+| `POST` | `/api/extrator/` | Autenticado (experimental; 60 análises por hora) |
 | `GET` | `/api/health/` | Público (usado pelo healthcheck do container) |
 
 Listagens aceitam `?search=`, `?tag=`, `?classe=`,
@@ -160,6 +161,51 @@ casa com `Internetês`.
 ```
 
 Autenticação por token no header: `Authorization: Token <chave>`.
+
+### Extrator de neologismos pela API (experimental)
+
+O mesmo extrator do site, sem passar pelo navegador. Recebe um texto de até
+20 mil caracteres (mais que isso é recusado com 400; textos longos continuam
+pelo envio de TXT no site) e devolve os candidatos em JSON. As palavras que a
+equipe marcou como "não é neologismo" ficam de fora para todos; as que o
+usuário descartou no site, só para ele. Limite: 60 análises por hora por
+usuário (`THROTTLE_EXTRATOR`); passou disso, a resposta é 429 com `Retry-After`.
+
+```bash
+# 1. Pegar o token
+curl -X POST https://<site>/api/login/ -H "Content-Type: application/json" \
+     -d '{"username": "...", "password": "..."}'
+
+# 2. Analisar um texto
+curl -X POST https://<site>/api/extrator/ \
+     -H "Authorization: Token <chave>" -H "Content-Type: application/json" \
+     -d '{"texto": "A chatgptização da escrita virou tema.", "fonte": "Jornal X"}'
+```
+
+```json
+{
+  "fonte": "Jornal X",
+  "total_palavras": 6,
+  "total_candidatos": 1,
+  "candidatos": [
+    {
+      "palavra": "chatgptização",
+      "lema": "chatgptização",
+      "classe_gramatical": "Substantivo",
+      "ocorrencias": 1,
+      "frases": ["A chatgptização da escrita virou tema."],
+      "no_neoscopio": null,
+      "no_volp": false,
+      "corpus_exclusao": null
+    }
+  ]
+}
+```
+
+`no_neoscopio` traz `{id, titulo, url}` quando a palavra já é verbete;
+`corpus_exclusao` traz `{ocorrencias, desde}` quando há atestações raras no
+corpus de exclusão. Os candidatos vêm na mesma ordem da tela do site. Enquanto
+o extrator estiver em testes, o formato da resposta pode mudar.
 
 ## Descoberta e compartilhamento
 

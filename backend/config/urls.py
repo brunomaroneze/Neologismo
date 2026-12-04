@@ -8,6 +8,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 
 from config.views import HealthView
+from detector.views import ExtratorView
 from neologismo.views import NeologismoViewSet
 from usuario.views import (
     LoginView,
@@ -32,6 +33,7 @@ urlpatterns = [
     path('api/logout/', LogoutView.as_view(), name='api_logout'),
     path('api/cadastro/', RegistroView.as_view(), name='api_cadastro'),
     path('api/me/', MeView.as_view(), name='api_me'),
+    path('api/extrator/', ExtratorView.as_view(), name='api_extrator'),
     path(
         'api/senha/recuperar/',
         RecuperarSenhaView.as_view(),
