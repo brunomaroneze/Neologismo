@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import connection
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
@@ -25,16 +26,20 @@ class HealthView(APIView):
                 fields={
                     'status': serializers.CharField(),
                     'banco': serializers.BooleanField(),
+                    'versao': serializers.CharField(),
+                    'commit': serializers.CharField(),
                 },
             )
         },
     )
     def get(self, request):
+        # A versão no health deixa conferir, de fora, o que de fato subiu.
+        versao = {'versao': settings.VERSAO, 'commit': settings.COMMIT}
         try:
             with connection.cursor() as cursor:
                 cursor.execute('SELECT 1')
                 cursor.fetchone()
         except Exception:
-            return Response({'status': 'degradado', 'banco': False}, status=503)
+            return Response({'status': 'degradado', 'banco': False, **versao}, status=503)
 
-        return Response({'status': 'ok', 'banco': True})
+        return Response({'status': 'ok', 'banco': True, **versao})

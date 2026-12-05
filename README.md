@@ -43,6 +43,14 @@ docker compose exec backend python manage.py seed_fake_data
 Veja **[DEPLOY.md](DEPLOY.md)** — VPS única com Docker Compose, Caddy e HTTPS
 automático.
 
+## Versões e DOI
+
+O site segue o Versionamento Semântico, a partir da **1.0.0** em
+www.neoscopio.com.br. Cada tag `v*` publica um Release que o Zenodo arquiva com
+um DOI. Processo completo em **[docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md)**;
+histórico em [CHANGELOG.md](CHANGELOG.md); como citar em
+[CITATION.cff](CITATION.cff).
+
 ## Rodar sem Docker
 
 <details>
