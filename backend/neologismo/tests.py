@@ -132,11 +132,13 @@ class VisibilidadeTests(SemThrottleMixin, APITestCase):
     def test_campos_da_planilha_importada_estao_na_api(self):
         """Os verbetes vindos do CSV trazem tipologia, elaborado_por e
         data_registro. Se o serializer deixar de expor esses campos, os 139
-        verbetes importados perdem informação na interface sem nenhum erro."""
+        verbetes importados perdem informação na interface sem nenhum erro.
+        O elaborado_por é controle interno: só a moderação o recebe."""
         resposta = self.client.get('/api/neologismos/')
         verbete = resposta.data['results'][0]
-        for campo in ('tipologia', 'elaborado_por', 'data_registro'):
+        for campo in ('tipologia', 'data_registro'):
             self.assertIn(campo, verbete)
+        self.assertNotIn('elaborado_por', verbete)
 
     def test_resposta_publica_nao_expoe_ids_de_quem_curtiu(self):
         resposta = self.client.get('/api/neologismos/')

@@ -12,7 +12,7 @@
 {% if precisa_entrar %}
   <div class="sucesso">
     <h2 class="titulo-2">Entre para usar o extrator</h2>
-    <p>O extrator é gratuito para quem tem conta no Neoscópio. Suas análises e as palavras que você descartar ficam guardadas só para você.</p>
+    <p>O extrator é gratuito para quem tem conta no Neoscópio. Suas análises ficam guardadas só para você. As palavras que você descartar ficam na sua conta e só são usadas de forma agregada e anônima para aperfeiçoar o extrator (<a href="{% url 'web:privacidade' %}#dados">Política de Privacidade</a>).</p>
     <div class="botoes">
       <a class="botao" href="{% url 'account_login' %}?next={% url 'web:extrator' %}">Entrar</a>
       <a class="botao botao--secundario" href="{% url 'account_signup' %}?next={% url 'web:extrator' %}">Criar conta</a>

@@ -40,9 +40,7 @@
       {% if verbete.tem_definicao %}<p class="verbete__definicao">{{ verbete.definicao }}</p>{% endif %}
 
       <dl class="ficha">
-        <div><dt>Autor</dt><dd>{{ verbete.autor.username }}</dd></div>
         <div><dt>Publicado em</dt><dd><time datetime="{{ verbete.data_criacao|date:'c' }}">{{ verbete.data_criacao|data_curta }}</time></dd></div>
-        {% if verbete.elaborado_por %}<div><dt>Elaborado por</dt><dd>{{ verbete.elaborado_por }}</dd></div>{% endif %}
         {% if verbete.data_registro %}<div><dt>Registrado na fonte em</dt><dd><time datetime="{{ verbete.data_registro|date:'c' }}">{{ verbete.data_registro|date:"d/m/Y" }}</time></dd></div>{% endif %}
         {% if verbete.reativado_em %}<div><dt>Reativado em</dt><dd>{{ verbete.reativado_em|date:"d/m/Y" }}</dd></div>{% endif %}
       </dl>

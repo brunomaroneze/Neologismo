@@ -1,0 +1,112 @@
+{% extends 'web/base.html' %}
+
+{% block titulo %}Política de Privacidade — Neoscópio{% endblock %}
+
+{% block conteudo %}
+<section class="abertura">
+  <div class="conteiner">
+    <div class="abertura__corpo">
+      <span class="rotulo">Institucional</span>
+      <h1 class="titulo-1">Política de Privacidade</h1>
+      <p class="lead">Quais dados pessoais o Neoscópio trata, para quê, por quanto tempo e como você pode exercer os seus direitos, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).</p>
+      <p>Última atualização: 5 de dezembro de 2026.</p>
+    </div>
+  </div>
+</section>
+
+<div class="conteiner">
+  <section class="secao prosa" aria-labelledby="controlador">
+    <h2 class="titulo-2" id="controlador">1. Quem é o responsável</h2>
+    <p>O Neoscópio é um projeto de pesquisa registrado na Universidade Federal do Espírito Santo (UFES), em parceria com a Universidade Federal da Grande Dourados (UFGD).</p>
+    <p>O <strong>controlador</strong> dos dados pessoais tratados neste site é o coordenador do projeto, <strong>Bruno Oliveira Maroneze</strong>, pessoa física responsável pela hospedagem e pela operação do site. Para qualquer assunto sobre os seus dados, escreva para <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="dados">
+    <h2 class="titulo-2" id="dados">2. Quais dados tratamos e para quê</h2>
+
+    <h3>Conta</h3>
+    <p>Para criar uma conta, você informa um nome de usuário, um e-mail e uma senha. Se preferir, pode informar também o seu nome no perfil. A senha é guardada apenas de forma cifrada (<em>hash</em>), e ninguém da equipe consegue lê-la. Se você entrar com uma conta do Google ou do Facebook, recebemos desse serviço o seu nome e o seu e-mail.</p>
+    <p><strong>Para quê:</strong> identificar você no site, confirmar o e-mail, recuperar a senha e enviar avisos sobre as suas contribuições (por exemplo, quando uma palavra que você sugeriu é aprovada).</p>
+
+    <h3>Neologismos sugeridos</h3>
+    <p>Quando você sugere um neologismo, guardamos a sugestão e o vínculo com a sua conta (ou com o seu navegador, se você não estiver logado).</p>
+    <p><strong>Para quê:</strong> controle interno da equipe (moderação, contato sobre a sugestão e prevenção de abusos). <strong>O seu nome não é divulgado:</strong> os verbetes publicados não mostram quem os sugeriu nem quem os elaborou.</p>
+
+    <h3>Curtidas e comentários</h3>
+    <p>Guardamos quais verbetes e textos do blog você curtiu e os comentários que você escreve no blog.</p>
+    <p><strong>Para quê:</strong> apenas para esses recursos funcionarem (mostrar o que você já curtiu e exibir o seu comentário). Esses dados <strong>não são usados em pesquisa</strong>. Os comentários do blog são públicos e aparecem com o nome do seu perfil ou, se você não tiver preenchido o nome, com o seu nome de usuário.</p>
+
+    <h3>Extrator de neologismos</h3>
+    <p>Os textos que você envia ao extrator são usados só para fazer a análise que você pediu. Os arquivos enviados ficam guardados até o processamento terminar. Depois disso, resta apenas o resultado (CSV), que fica disponível para você baixar e é apagado após 30 dias. Os textos <strong>não são usados</strong> pela equipe para nenhum outro fim.</p>
+    <p>Quando você marca um candidato como "não é neologismo", essa marcação fica na sua conta e o esconde das suas próximas análises. Usamos essas marcações apenas de forma <strong>agregada</strong>: se três ou mais pessoas descartam a mesma palavra, ela aparece para a equipe como sugestão para a lista de exclusão do extrator, sem identificar quem a descartou.</p>
+
+    <h3>Dados técnicos</h3>
+    <p>Como todo site, o servidor registra dados técnicos de acesso (endereço IP, data, hora e página acessada). Eles servem para manter o site seguro e funcionando (por exemplo, para limitar tentativas repetidas de login ou de cadastro) e são guardados por tempo limitado. Também podemos usar um serviço de monitoramento de erros, que recebe informações técnicas sobre falhas do site, sem o conteúdo do que você digitou.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="bases">
+    <h2 class="titulo-2" id="bases">3. Bases legais</h2>
+    <ul>
+      <li><strong>Execução do serviço que você pediu</strong> (LGPD, art. 7º, V): conta, sugestões, curtidas, comentários e uso do extrator.</li>
+      <li><strong>Legítimo interesse</strong> (art. 7º, IX): segurança do site, prevenção de abusos e uso agregado dos descartes do extrator.</li>
+      <li><strong>Pesquisa</strong> (art. 7º, IV): o uso, pelo projeto, dos neologismos sugeridos, que são publicados sem identificar quem os sugeriu.</li>
+    </ul>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="cookies">
+    <h2 class="titulo-2" id="cookies">4. Cookies</h2>
+    <p>O Neoscópio <strong>não usa cookies de publicidade nem de estatísticas de acesso</strong>. Usamos apenas:</p>
+    <ul>
+      <li><strong>cookie de sessão</strong>: mantém você conectado depois do login;</li>
+      <li><strong>cookie de segurança (CSRF)</strong>: protege os formulários contra envios forjados;</li>
+      <li><strong>cookie de visitante</strong> (<code>neoscopio_visitante</code>): um identificador aleatório, válido por até dois anos, que permite curtir e sugerir palavras sem conta e lembrar o que você já curtiu. Ele não contém nenhum dado seu.</li>
+    </ul>
+    <p>Você pode apagar os cookies pelo seu navegador a qualquer momento. Sem eles, você precisará entrar de novo e as curtidas feitas sem conta deixam de aparecer como suas.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="compartilhamento">
+    <h2 class="titulo-2" id="compartilhamento">5. Com quem os dados são compartilhados</h2>
+    <p>Não vendemos nem cedemos os seus dados pessoais. Eles são acessados apenas pela equipe do projeto (pesquisadores e bolsistas da UFES e da UFGD), na medida do necessário para a moderação e a administração do site, e pelos serviços que fazem o site funcionar:</p>
+    <ul>
+      <li>o provedor do servidor onde o site e o banco de dados ficam hospedados;</li>
+      <li>o serviço de envio de e-mails (atualmente, o Gmail, do Google);</li>
+      <li>o Google ou o Facebook, se você escolher entrar com uma dessas contas;</li>
+      <li>o Google Fonts, que fornece as fontes do site e, por isso, recebe o endereço IP de quem acessa as páginas.</li>
+    </ul>
+    <p>Alguns desses serviços podem tratar dados fora do Brasil. Nesses casos, a transferência segue o art. 33 da LGPD.</p>
+    <p>Os dados também podem ser fornecidos a autoridades, quando houver obrigação legal ou ordem judicial.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="prazos">
+    <h2 class="titulo-2" id="prazos">6. Por quanto tempo guardamos</h2>
+    <ul>
+      <li><strong>Dados da conta:</strong> enquanto a conta existir. Se você pedir a exclusão, a conta é excluída ou anonimizada.</li>
+      <li><strong>Neologismos sugeridos:</strong> continuam no banco depois da exclusão da conta, sem nenhum vínculo com você, porque passam a fazer parte do acervo de pesquisa (veja os <a href="{% url 'web:termos' %}">Termos de Uso</a>).</li>
+      <li><strong>Resultados do extrator:</strong> 30 dias.</li>
+      <li><strong>Registros técnicos de acesso:</strong> pelo tempo necessário à segurança do site.</li>
+    </ul>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="direitos">
+    <h2 class="titulo-2" id="direitos">7. Seus direitos</h2>
+    <p>Pela LGPD (art. 18), você pode pedir, a qualquer momento: confirmação de que tratamos dados seus; acesso a eles; correção de dados incompletos ou errados; anonimização, bloqueio ou eliminação de dados desnecessários; portabilidade; informação sobre com quem os compartilhamos; e exclusão da conta.</p>
+    <p>Você mesmo pode alterar o seu nome no <a href="{% url 'web:perfil' %}">perfil</a>. Para os demais pedidos, escreva para <a href="mailto:{{ contato }}">{{ contato }}</a> a partir do e-mail cadastrado na conta. Respondemos em até 15 dias.</p>
+    <p>Se não ficar satisfeito com a resposta, você também pode recorrer à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="seguranca">
+    <h2 class="titulo-2" id="seguranca">8. Segurança</h2>
+    <p>O site funciona só por conexão cifrada (HTTPS). As senhas são guardadas de forma cifrada, o acesso às áreas internas é restrito à equipe e o banco de dados tem cópias de segurança. Nenhum sistema é totalmente imune a falhas. Se houver um incidente que possa trazer risco ou dano relevante a você, avisaremos você e a ANPD, como manda a lei.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="menores">
+    <h2 class="titulo-2" id="menores">9. Crianças e adolescentes</h2>
+    <p>O cadastro é destinado a maiores de 18 anos. Adolescentes podem usar o site com a autorização e o acompanhamento de um responsável.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="mudancas">
+    <h2 class="titulo-2" id="mudancas">10. Mudanças nesta política</h2>
+    <p>Esta política pode ser atualizada, por exemplo, quando o site ganhar novas funções. A data da última atualização fica no topo da página. Mudanças relevantes serão avisadas no site ou por e-mail.</p>
+  </section>
+</div>
+{% endblock %}

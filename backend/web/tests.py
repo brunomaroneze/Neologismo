@@ -121,9 +121,63 @@ class ConsultaTests(BaseWeb):
         self.assertNotContains(resposta, f'/neologismo/{pendente.pk}<')
 
     def test_paginas_institucionais(self):
-        for nome in ('web:sobre', 'web:equipe', 'web:referencias', 'web:robots'):
+        for nome in (
+            'web:sobre', 'web:equipe', 'web:referencias', 'web:robots',
+            'web:privacidade', 'web:termos',
+        ):
             with self.subTest(nome=nome):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
+
+    @override_settings(CONTATO_EMAIL='contato@exemplo.com')
+    def test_privacidade_e_termos_com_contato_e_links(self):
+        for nome in ('web:privacidade', 'web:termos'):
+            with self.subTest(nome=nome):
+                self.assertContains(self.client.get(reverse(nome)), 'mailto:contato@exemplo.com')
+        # Links no rodapé de todas as páginas e no cadastro.
+        for pagina in (reverse('web:inicio'), reverse('account_signup')):
+            with self.subTest(pagina=pagina):
+                resposta = self.client.get(pagina)
+                self.assertContains(resposta, f'href="{reverse("web:privacidade")}"')
+                self.assertContains(resposta, f'href="{reverse("web:termos")}"')
+
+
+class NomeNaoDivulgadoTests(BaseWeb):
+    """Quem sugere ou elabora um verbete não aparece no site nem na API pública."""
+
+    def setUp(self):
+        super().setUp()
+        self.contribuidora = Usuario.objects.create_user(
+            'contribuidora_sigilosa', email='sigilo@exemplo.com', password=SENHA,
+        )
+        self.verbete = criar_verbete(
+            self.contribuidora, 'Biscoitar', elaborado_por='Elaboradora Interna',
+            contexto_uso='Ela vive biscoitando nas redes.',
+        )
+        Contexto.objects.create(
+            neologismo=self.verbete, citacao='Ela vive biscoitando nas redes.', fonte='Jornal Exemplo',
+        )
+
+    def test_paginas_publicas_nao_mostram_nomes(self):
+        for url in (reverse('web:inicio'), reverse('web:verbete', args=[self.verbete.pk])):
+            with self.subTest(url=url):
+                resposta = self.client.get(url)
+                self.assertContains(resposta, 'biscoitar')
+                self.assertNotContains(resposta, 'contribuidora_sigilosa')
+                self.assertNotContains(resposta, 'Elaboradora Interna')
+
+    def test_card_atribui_a_citacao_a_fonte(self):
+        self.assertContains(self.client.get(reverse('web:inicio')), '— Jornal Exemplo')
+
+    def test_api_publica_nao_expoe_autoria(self):
+        dados = self.client.get(reverse('neologismo-detail', args=[self.verbete.pk])).json()
+        for campo in ('autor', 'autor_nome', 'elaborado_por'):
+            self.assertNotIn(campo, dados)
+
+    def test_moderacao_ve_a_autoria(self):
+        self.client.force_login(self.equipe)
+        dados = self.client.get(reverse('neologismo-detail', args=[self.verbete.pk])).json()
+        self.assertEqual(dados['autor_nome'], 'contribuidora_sigilosa')
+        self.assertEqual(dados['elaborado_por'], 'Elaboradora Interna')
 
 
 class VerbeteSemDefinicaoTests(BaseWeb):

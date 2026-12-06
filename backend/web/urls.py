@@ -78,6 +78,8 @@ urlpatterns = [
     path('sobre', views.sobre, name='sobre'),
     path('equipe', views.equipe, name='equipe'),
     path('indicacoes-de-leitura', views.referencias, name='referencias'),
+    path('privacidade', views.privacidade, name='privacidade'),
+    path('termos', views.termos, name='termos'),
 
     path('sitemap.xml', views.sitemap, name='sitemap'),
     path('robots.txt', views.robots, name='robots'),

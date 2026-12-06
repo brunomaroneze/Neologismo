@@ -21,7 +21,8 @@ class ContextoSerializer(serializers.ModelSerializer):
 
 
 class NeologismoSerializer(serializers.ModelSerializer):
-    autor_nome = serializers.ReadOnlyField(source='autor.username')
+    # Quem enviou ou elaborou o verbete não é divulgado: autor e
+    # elaborado_por ficam só no serializer da moderação (controle interno).
 
     # Preenchidos pelas anotações do queryset (ver NeologismoViewSet). O
     # fallback para o método do model cobre quem serializa um objeto solto,
@@ -41,16 +42,15 @@ class NeologismoSerializer(serializers.ModelSerializer):
         model = Neologismo
         fields = [
             'id', 'data_registro', 'titulo', 'slug', 'classe_gramatical',
-            'tipologia', 'elaborado_por',
+            'tipologia',
             'definicao', 'contexto_uso', 'contextos', 'tags', 'status',
             'motivo_rejeicao', 'reativado_em', 'moderado_em',
             'data_criacao', 'data_atualizacao',
-            'autor', 'autor_nome',
             'total_likes', 'curtido_por_mim',
         ]
         # Definidos pelo servidor / por ações dedicadas, nunca pelo cliente.
         read_only_fields = [
-            'slug', 'status', 'autor',
+            'slug', 'status',
             'motivo_rejeicao', 'reativado_em', 'moderado_em',
             'data_criacao', 'data_atualizacao',
         ]
@@ -149,12 +149,16 @@ class NeologismoModeracaoSerializer(NeologismoSerializer):
     """Versão usada pelo painel admin, com os sinais internos de moderação."""
 
     total_deslikes = serializers.SerializerMethodField()
+    autor = serializers.PrimaryKeyRelatedField(read_only=True)
+    autor_nome = serializers.ReadOnlyField(source='autor.username')
     autor_email = serializers.ReadOnlyField(source='autor.email')
+    elaborado_por = serializers.ReadOnlyField()
     moderado_por_nome = serializers.ReadOnlyField(source='moderado_por.username')
 
     class Meta(NeologismoSerializer.Meta):
         fields = NeologismoSerializer.Meta.fields + [
-            'total_deslikes', 'autor_email', 'moderado_por_nome',
+            'total_deslikes', 'autor', 'autor_nome', 'autor_email', 'elaborado_por',
+            'moderado_por_nome',
         ]
 
     def get_total_deslikes(self, obj) -> int:

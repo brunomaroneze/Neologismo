@@ -1,0 +1,84 @@
+{% extends 'web/base.html' %}
+
+{% block titulo %}Termos de Uso — Neoscópio{% endblock %}
+
+{% block conteudo %}
+<section class="abertura">
+  <div class="conteiner">
+    <div class="abertura__corpo">
+      <span class="rotulo">Institucional</span>
+      <h1 class="titulo-1">Termos de Uso</h1>
+      <p class="lead">As regras para usar o Neoscópio, sugerir neologismos, comentar e usar o extrator.</p>
+      <p>Última atualização: 5 de dezembro de 2026.</p>
+    </div>
+  </div>
+</section>
+
+<div class="conteiner">
+  <section class="secao prosa" aria-labelledby="sobre-o-servico">
+    <h2 class="titulo-2" id="sobre-o-servico">1. O serviço</h2>
+    <p>O Neoscópio é um banco colaborativo de neologismos do português brasileiro, mantido por um projeto de pesquisa registrado na Universidade Federal do Espírito Santo (UFES), em parceria com a Universidade Federal da Grande Dourados (UFGD), e coordenado por Bruno Oliveira Maroneze. Consultar o banco é livre e não exige cadastro. Ao criar uma conta ou enviar qualquer conteúdo, você concorda com estes termos e declara ter lido a <a href="{% url 'web:privacidade' %}">Política de Privacidade</a>.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="conta">
+    <h2 class="titulo-2" id="conta">2. Conta</h2>
+    <ul>
+      <li>O cadastro é destinado a maiores de 18 anos. Adolescentes podem usar o site com a autorização e o acompanhamento de um responsável.</li>
+      <li>Informe um e-mail que seja seu. Ele precisa ser confirmado para a conta funcionar.</li>
+      <li>Você é responsável por manter a sua senha em segredo e pelo que for feito com a sua conta.</li>
+      <li>Você pode pedir a exclusão da conta a qualquer momento, pelo e-mail <a href="mailto:{{ contato }}">{{ contato }}</a>.</li>
+    </ul>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="sugestoes">
+    <h2 class="titulo-2" id="sugestoes">3. Neologismos sugeridos</h2>
+    <p>Toda sugestão passa pela moderação da equipe antes de ser publicada. A equipe pode aprovar, recusar, corrigir, completar ou reclassificar a sugestão, a seu critério científico.</p>
+    <p><strong>O seu nome não aparece no verbete.</strong> Os verbetes são publicados sem identificar quem os sugeriu ou elaborou. A identificação fica registrada apenas para controle interno da equipe.</p>
+    <p>Ao enviar uma sugestão, você:</p>
+    <ul>
+      <li>declara que o texto que você escreveu (definição, classificação, observações) é de sua autoria e que os trechos citados como contexto de uso vêm da fonte indicada;</li>
+      <li>concede ao projeto Neoscópio uma <strong>licença gratuita, não exclusiva, irrevogável, mundial e por prazo indeterminado</strong> para armazenar, revisar, editar, publicar, traduzir, distribuir e incorporar a sugestão ao banco, e para licenciar o banco a terceiros, inclusive para fins comerciais, diretamente ou por meio das universidades envolvidas e de fundações ou empresas-júnior vinculadas a elas;</li>
+      <li>entende que a sugestão continua no banco mesmo se você excluir a sua conta, sem nenhum vínculo com você.</li>
+    </ul>
+    <p>Os trechos de jornais, revistas, redes sociais e outros textos usados como contexto de uso continuam pertencendo aos seus autores. Eles aparecem no Neoscópio como citação, com a indicação da fonte, conforme o art. 46, III, da Lei nº 9.610/1998. Se você é titular de algum desses textos e quer pedir a remoção de um trecho, escreva para <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="conduta">
+    <h2 class="titulo-2" id="conduta">4. Conduta</h2>
+    <p>Nas sugestões e nos comentários do blog, não é permitido:</p>
+    <ul>
+      <li>publicar conteúdo ofensivo, discriminatório, que incite violência ou que viole a lei;</li>
+      <li>expor dados pessoais de outras pessoas;</li>
+      <li>fazer propaganda, enviar spam ou sugestões em massa sem propósito;</li>
+      <li>tentar burlar os limites de uso, acessar áreas restritas ou atrapalhar o funcionamento do site.</li>
+    </ul>
+    <p>Palavras com sentido ofensivo podem ser registradas como objeto de estudo linguístico, desde que a sugestão tenha esse propósito.</p>
+    <p>A equipe pode remover comentários e sugestões que descumpram estes termos e suspender ou desativar contas que os descumpram de forma grave ou repetida.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="extrator">
+    <h2 class="titulo-2" id="extrator">5. Extrator de neologismos</h2>
+    <ul>
+      <li>O extrator é gratuito para quem tem conta e tem limites de uso por hora, no site e na API.</li>
+      <li>Envie apenas textos que você tenha o direito de usar. Os textos servem só para a análise que você pediu e não são usados pela equipe para nenhum outro fim (detalhes na <a href="{% url 'web:privacidade' %}">Política de Privacidade</a>).</li>
+      <li>O resultado é uma lista de <strong>candidatos</strong> gerada automaticamente: ele pode conter erros e não substitui a análise de um especialista.</li>
+      <li>As palavras que você marca como "não é neologismo" podem ser usadas de forma agregada e anônima para aperfeiçoar o extrator.</li>
+    </ul>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="uso-dos-dados">
+    <h2 class="titulo-2" id="uso-dos-dados">6. Uso do conteúdo do Neoscópio</h2>
+    <p>O código e os dados do Neoscópio são disponibilizados sob as licenças indicadas no repositório do projeto e no seu registro com DOI. Ao usar os dados em trabalhos acadêmicos, cite o Neoscópio. O acesso automatizado em grande volume deve ser feito pela API, respeitando os limites de uso. Para usos que as licenças não cobrem, escreva para <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="responsabilidade">
+    <h2 class="titulo-2" id="responsabilidade">7. Responsabilidade</h2>
+    <p>O Neoscópio é um projeto de pesquisa, oferecido gratuitamente e "no estado em que se encontra". Nos esforçamos para manter o site disponível e as informações corretas, mas não garantimos que o serviço funcione sem interrupções ou que o banco esteja livre de erros. As definições e classificações refletem a análise da equipe e podem ser revistas.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="alteracoes">
+    <h2 class="titulo-2" id="alteracoes">8. Alterações e foro</h2>
+    <p>Estes termos podem ser atualizados. A data da última atualização fica no topo da página, e mudanças relevantes serão avisadas no site ou por e-mail. Estes termos seguem a lei brasileira. Fica eleito o foro do domicílio do usuário, conforme o Código de Defesa do Consumidor.</p>
+  </section>
+</div>
+{% endblock %}

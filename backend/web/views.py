@@ -8,6 +8,7 @@ API nunca divergirem.
 """
 
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -335,6 +336,16 @@ def sobre(request):
 
 
 @require_GET
+def privacidade(request):
+    return render(request, 'web/privacidade.html', {'contato': settings.CONTATO_EMAIL})
+
+
+@require_GET
+def termos(request):
+    return render(request, 'web/termos.html', {'contato': settings.CONTATO_EMAIL})
+
+
+@require_GET
 def equipe(request):
     visiveis = list(MembroEquipe.objects.filter(ativo=True))
     return render(request, 'web/equipe.html', {
@@ -389,6 +400,7 @@ def sitemap(request):
                 reverse(nome)
                 for nome in (
                     'web:inicio', 'web:sobre', 'web:equipe', 'web:referencias', 'blog:lista',
+                    'web:privacidade', 'web:termos',
                 )
             ],
             'verbetes': verbetes,

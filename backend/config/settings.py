@@ -427,6 +427,10 @@ COMMIT = os.getenv('COMMIT', '').strip()[:7]
 # Vazio até a primeira versão ser arquivada; aí entra no .env da VPS.
 DOI = os.getenv('DOI', '').strip()
 
+# E-mail público do projeto, mostrado na Política de Privacidade e nos Termos
+# de Uso como canal para pedidos de titulares de dados (LGPD, art. 18).
+CONTATO_EMAIL = os.getenv('CONTATO_EMAIL', 'neoscopiolab@gmail.com')
+
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'Neoscópio <nao-responda@localhost>')
 SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
 EMAIL_SUBJECT_PREFIX = ''

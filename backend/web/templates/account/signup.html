@@ -18,6 +18,7 @@
       {% element fields form=form %}{% endelement %}
       {{ redirect_field }}
       <p class="campo__ajuda">Enviaremos um link de confirmação para o seu e-mail. A conta é ativada depois do clique.</p>
+      <p class="campo__ajuda">Ao criar a conta, você concorda com os <a href="{% url 'web:termos' %}">Termos de Uso</a> e declara ter lido a <a href="{% url 'web:privacidade' %}">Política de Privacidade</a>.</p>
     {% endslot %}
     {% slot actions %}
       <button class="botao" type="submit">Cadastrar</button>
