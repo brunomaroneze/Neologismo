@@ -6,7 +6,9 @@
   (corpus-exclusao.tsv.gz, gerado pelo comando gerar_lista_corpus);
 - PalavraAtestada (informa): as palavras do corpus de exclusão com menos
   ocorrências que isso, com a contagem e o primeiro ano;
-- PalavraVolp (informa): o VOLP da ABL (volp.txt.gz).
+- PalavraVolp (informa): o VOLP da ABL (volp.txt.gz). Este arquivo não fica
+  no repositório (os dados são da ABL): sem ele, a tabela do VOLP é deixada
+  como está, e os candidatos só não recebem a indicação "consta no VOLP".
 
     python manage.py importar_lexico            # recarrega tudo
     python manage.py importar_lexico --se-vazio # só recarrega o que mudou
@@ -30,6 +32,7 @@ from detector.models import (
 )
 
 DADOS = Path(__file__).resolve().parents[2] / 'dados'
+ARQUIVO_VOLP = 'volp.txt.gz'
 LOTE = 5000
 
 
@@ -69,14 +72,18 @@ def montar_listas():
         p for p, (n, _) in corpus.items() if n >= MIN_OCORRENCIAS_CORPUS
     }
     atestadas = {p: v for p, v in corpus.items() if p not in filtro}
-    return {
+    listas = {
         PalavraLexico: [PalavraLexico(palavra=p) for p in sorted(filtro)],
         PalavraAtestada: [
             PalavraAtestada(palavra=p, ocorrencias=n, primeiro_ano=a)
             for p, (n, a) in sorted(atestadas.items())
         ],
-        PalavraVolp: [PalavraVolp(palavra=p) for p in sorted(ler_lista('volp.txt.gz'))],
     }
+    # Sem o arquivo, o VOLP fica de fora: uma lista vazia apagaria a tabela
+    # já carregada no banco.
+    if (DADOS / ARQUIVO_VOLP).exists():
+        listas[PalavraVolp] = [PalavraVolp(palavra=p) for p in sorted(ler_lista(ARQUIVO_VOLP))]
+    return listas
 
 
 class Command(BaseCommand):
@@ -89,6 +96,11 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, se_vazio=False, **options):
+        if not (DADOS / ARQUIVO_VOLP).exists():
+            self.stdout.write(self.style.WARNING(
+                f'{ARQUIVO_VOLP} não encontrado em {DADOS}: palavras do VOLP mantidas como estão '
+                f'({PalavraVolp.objects.count()} no banco).'
+            ))
         for modelo, objetos in montar_listas().items():
             nome = modelo._meta.verbose_name_plural
             if se_vazio and modelo.objects.count() == len(objetos):

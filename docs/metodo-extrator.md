@@ -108,6 +108,10 @@ arquivo separado, para que a origem de cada palavra seja rastreável.
   Brasileira de Letras. Os dados foram coletados pela busca pública do site
   da ABL (script `extratorvolp.py`, branch `VOLP` do repositório), em 1º de
   novembro de 2026.
+- **Disponibilidade:** o arquivo não fica no repositório, por serem dados
+  da ABL. Quem instala o Neoscópio precisa gerá-lo com o script acima e
+  colocá-lo em `backend/detector/dados/` antes de rodar `importar_lexico`.
+  Sem ele, o extrator funciona, só que sem a indicação "consta no VOLP".
 - **Limpeza aplicada:**
   1. remoção das anotações entre parênteses (timbre, como "(é)"; pronúncia
      do x, como "(cs)");

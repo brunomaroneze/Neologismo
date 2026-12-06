@@ -621,6 +621,17 @@ class ImportarLexicoTests(TestCase):
         self.assertFalse(PalavraLexico.objects.filter(palavra='palavra-do-lexico-antigo').exists())
         self.assertTrue(PalavraLexico.objects.filter(palavra='bolsonarismo').exists())
 
+    def test_sem_arquivo_do_volp_mantem_a_tabela(self):
+        # O volp.txt.gz não fica no repositório: sem ele, a carga segue com as
+        # outras listas e não apaga o VOLP que já está no banco.
+        (self.pasta / 'volp.txt.gz').unlink()
+        PalavraVolp.objects.create(palavra='criptoativo')
+
+        self._importar('--se-vazio')
+
+        self.assertTrue(PalavraLexico.objects.filter(palavra='bolsonarismo').exists())
+        self.assertEqual(list(PalavraVolp.objects.values_list('palavra', flat=True)), ['criptoativo'])
+
 
 class ExtratorApiTests(APITestCase):
     url = '/api/extrator/'

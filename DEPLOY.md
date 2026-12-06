@@ -234,6 +234,19 @@ planilha CSV está pronta. O método completo está em
     ANO"). Gerado por `python manage.py gerar_lista_corpus <pasta dos zips>`;
     os textos do corpus não ficam no repositório.
   - `volp.txt.gz`: VOLP da ABL (coleta de 1º/11/2026). Só **informa**.
+    **Não fica no repositório** (os dados são da ABL), então a imagem sai
+    sem ele e o `importar_lexico` deixa a tabela do VOLP como está. Para
+    carregá-lo (primeira instalação ou lista nova), copie o arquivo para o
+    container e rode a carga uma vez; a tabela fica no banco e sobrevive
+    aos deploys seguintes:
+
+    ```bash
+    docker compose -f docker-compose.prod.yml cp volp.txt.gz backend:/app/detector/dados/
+    docker compose -f docker-compose.prod.yml exec backend python manage.py importar_lexico
+    ```
+
+    Sem a tabela, o extrator funciona normalmente; os candidatos só não
+    recebem a indicação "consta no VOLP".
 - **spaCy:** o modelo `pt_core_news_sm` está em `requirements-modelos.txt`
   (fora do `requirements.txt` porque não vem do PyPI e o pip-audit não o
   audita). Ele é carregado no primeiro uso de cada processo (≈2 s, ≈150 MB).
