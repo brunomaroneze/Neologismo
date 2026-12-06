@@ -468,3 +468,51 @@ class ThrottleDeSenhaTests(SemThrottleMixin, APITestCase):
 
         self.usuario.refresh_from_db()
         self.assertTrue(self.usuario.check_password('SenhaNovaMuitoBoa123'))
+
+
+class ExclusaoDeContaTests(APITestCase):
+    """Os neologismos pertencem ao projeto: apagar ou anonimizar a conta de
+    quem os enviou (colaborador ou usuário comum) não os leva junto."""
+
+    def setUp(self):
+        from blog.models import Comentario, Post
+        from neologismo.models import Neologismo
+
+        self.Neologismo = Neologismo
+        self.usuario = Usuario.objects.create_user(
+            'bolsista', email='bolsista@exemplo.com', password='SenhaBemForte123',
+            first_name='Fulana', last_name='Tal', is_staff=True,
+        )
+        EmailAddress.objects.create(user=self.usuario, email=self.usuario.email, verified=True, primary=True)
+        Token.objects.create(user=self.usuario)
+        self.verbete = Neologismo.objects.create(
+            autor=self.usuario, titulo='Biscoitar', classe_gramatical='Verbo',
+            definicao='Buscar elogios nas redes sociais.', status=Neologismo.APROVADO,
+        )
+        post = Post.objects.create(titulo='Post', slug='post', conteudo='Texto', situacao=Post.PUBLICADO)
+        Comentario.objects.create(post=post, autor=self.usuario, texto='Comentário')
+
+    def test_apagar_conta_com_neologismos_e_recusado(self):
+        from django.db.models import ProtectedError
+
+        with self.assertRaises(ProtectedError):
+            self.usuario.delete()
+        self.assertTrue(self.Neologismo.objects.filter(pk=self.verbete.pk).exists())
+
+    def test_anonimizar_mantem_verbetes_e_apaga_dados_pessoais(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command('anonimizar_usuario', 'bolsista', '--sim', stdout=StringIO())
+
+        self.usuario.refresh_from_db()
+        self.assertEqual(self.usuario.username, f'anonimo-{self.usuario.pk}')
+        self.assertEqual((self.usuario.email, self.usuario.first_name, self.usuario.last_name), ('', '', ''))
+        self.assertFalse(self.usuario.is_active)
+        self.assertFalse(self.usuario.is_staff)
+        self.assertFalse(self.usuario.has_usable_password())
+        self.assertFalse(EmailAddress.objects.filter(user=self.usuario).exists())
+        self.assertFalse(Token.objects.filter(user=self.usuario).exists())
+        self.assertFalse(self.usuario.comentarios_blog.exists())
+        self.assertEqual(self.Neologismo.objects.get(pk=self.verbete.pk).autor, self.usuario)

@@ -103,9 +103,12 @@ class Neologismo(models.Model):
 
     data_criacao = models.DateTimeField(auto_now_add=True, db_index=True)
     data_atualizacao = models.DateTimeField(auto_now=True)
+    # PROTECT: os verbetes pertencem ao projeto, não à conta de quem os
+    # enviou. Conta com verbetes não é apagada; é anonimizada (comando
+    # anonimizar_usuario) ou desativada, e os verbetes ficam no banco.
     autor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name='meus_neologismos',
     )
 

@@ -29,7 +29,7 @@
     <p><strong>Para quê:</strong> identificar você no site, confirmar o e-mail, recuperar a senha e enviar avisos sobre as suas contribuições (por exemplo, quando uma palavra que você sugeriu é aprovada).</p>
 
     <h3>Neologismos sugeridos</h3>
-    <p>Quando você sugere um neologismo, guardamos a sugestão e o vínculo com a sua conta (ou com o seu navegador, se você não estiver logado).</p>
+    <p>Quando você sugere um neologismo, guardamos a sugestão e o vínculo com a sua conta (é preciso estar logado para sugerir).</p>
     <p><strong>Para quê:</strong> controle interno da equipe (moderação, contato sobre a sugestão e prevenção de abusos). <strong>O seu nome não é divulgado:</strong> os verbetes publicados não mostram quem os sugeriu nem quem os elaborou.</p>
 
     <h3>Curtidas e comentários</h3>
@@ -41,7 +41,7 @@
     <p>Quando você marca um candidato como "não é neologismo", essa marcação fica na sua conta e o esconde das suas próximas análises. Usamos essas marcações apenas de forma <strong>agregada</strong>: se três ou mais pessoas descartam a mesma palavra, ela aparece para a equipe como sugestão para a lista de exclusão do extrator, sem identificar quem a descartou.</p>
 
     <h3>Dados técnicos</h3>
-    <p>Como todo site, o servidor registra dados técnicos de acesso (endereço IP, data, hora e página acessada). Eles servem para manter o site seguro e funcionando (por exemplo, para limitar tentativas repetidas de login ou de cadastro) e são guardados por tempo limitado. Também podemos usar um serviço de monitoramento de erros, que recebe informações técnicas sobre falhas do site, sem o conteúdo do que você digitou.</p>
+    <p>Como todo site, o servidor registra dados técnicos de acesso (endereço IP, data, hora e página acessada). Eles servem para manter o site seguro e funcionando (por exemplo, para limitar tentativas repetidas de login ou de cadastro) e são guardados por tempo limitado.</p>
   </section>
 
   <section class="secao prosa" aria-labelledby="bases">
@@ -59,7 +59,7 @@
     <ul>
       <li><strong>cookie de sessão</strong>: mantém você conectado depois do login;</li>
       <li><strong>cookie de segurança (CSRF)</strong>: protege os formulários contra envios forjados;</li>
-      <li><strong>cookie de visitante</strong> (<code>neoscopio_visitante</code>): um identificador aleatório, válido por até dois anos, que permite curtir e sugerir palavras sem conta e lembrar o que você já curtiu. Ele não contém nenhum dado seu.</li>
+      <li><strong>cookie de visitante</strong> (<code>neoscopio_visitante</code>): um identificador aleatório, válido por até dois anos, que permite curtir os textos do blog sem ter conta e lembrar o que você já curtiu. Ele não contém nenhum dado seu.</li>
     </ul>
     <p>Você pode apagar os cookies pelo seu navegador a qualquer momento. Sem eles, você precisará entrar de novo e as curtidas feitas sem conta deixam de aparecer como suas.</p>
   </section>
@@ -68,12 +68,12 @@
     <h2 class="titulo-2" id="compartilhamento">5. Com quem os dados são compartilhados</h2>
     <p>Não vendemos nem cedemos os seus dados pessoais. Eles são acessados apenas pela equipe do projeto (pesquisadores e bolsistas da UFES e da UFGD), na medida do necessário para a moderação e a administração do site, e pelos serviços que fazem o site funcionar:</p>
     <ul>
-      <li>o provedor do servidor onde o site e o banco de dados ficam hospedados;</li>
+      <li>a Hostinger, provedora do servidor onde o site e o banco de dados ficam hospedados, em São Paulo (Brasil);</li>
       <li>o serviço de envio de e-mails (atualmente, o Gmail, do Google);</li>
       <li>o Google ou o Facebook, se você escolher entrar com uma dessas contas;</li>
       <li>o Google Fonts, que fornece as fontes do site e, por isso, recebe o endereço IP de quem acessa as páginas.</li>
     </ul>
-    <p>Alguns desses serviços podem tratar dados fora do Brasil. Nesses casos, a transferência segue o art. 33 da LGPD.</p>
+    <p>Os dados do site ficam armazenados no Brasil. Os serviços do Google e do Facebook podem tratar dados fora do país. Nesses casos, a transferência segue o art. 33 da LGPD.</p>
     <p>Os dados também podem ser fornecidos a autoridades, quando houver obrigação legal ou ordem judicial.</p>
   </section>
 
@@ -81,7 +81,7 @@
     <h2 class="titulo-2" id="prazos">6. Por quanto tempo guardamos</h2>
     <ul>
       <li><strong>Dados da conta:</strong> enquanto a conta existir. Se você pedir a exclusão, a conta é excluída ou anonimizada.</li>
-      <li><strong>Neologismos sugeridos:</strong> continuam no banco depois da exclusão da conta, sem nenhum vínculo com você, porque passam a fazer parte do acervo de pesquisa (veja os <a href="{% url 'web:termos' %}">Termos de Uso</a>).</li>
+      <li><strong>Neologismos sugeridos:</strong> continuam no banco depois da exclusão da conta (que é feita por anonimização), sem nenhum vínculo com você, porque passam a fazer parte do acervo de pesquisa (veja os <a href="{% url 'web:termos' %}">Termos de Uso</a>).</li>
       <li><strong>Resultados do extrator:</strong> 30 dias.</li>
       <li><strong>Registros técnicos de acesso:</strong> pelo tempo necessário à segurança do site.</li>
     </ul>

@@ -305,6 +305,19 @@ docker compose -f docker-compose.prod.yml down
 > `down -v` **apaga o volume do Postgres junto**. Nunca use em produção sem
 > ter o backup em mãos.
 
+### Pedido de exclusão de conta (LGPD)
+
+Não apague a conta pelo `/admin/`: os neologismos pertencem ao projeto, e o
+banco recusa apagar uma conta que tenha neologismos. Anonimize a conta:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend python manage.py anonimizar_usuario NOME_DE_USUARIO
+```
+
+O comando apaga nome, e-mail, senha, logins sociais, tokens da API,
+comentários, curtidas, fichas e análises do extrator, e desativa a conta. Os
+neologismos enviados continuam no banco, sem vínculo com a pessoa.
+
 ## 8. Backup do banco
 
 Sem isto, uma VPS perdida leva o dicionário inteiro.
