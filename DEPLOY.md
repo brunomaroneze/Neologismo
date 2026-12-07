@@ -218,8 +218,7 @@ cola um texto (até 20 mil caracteres) e vê as palavras que não estão no
 corpus de exclusão, com classe gramatical e frase de contexto, ou envia um
 arquivo `.txt` (até 300 mil caracteres) e recebe por e-mail o aviso de que a
 planilha CSV está pronta. O método completo está em
-[docs/metodo-extrator.md](docs/metodo-extrator.md); as pendências, em
-[docs/pendencias-extrator.md](docs/pendencias-extrator.md).
+[docs/metodo-extrator.md](docs/metodo-extrator.md).
 
 - **Listas** (em `backend/detector/dados/`, carregadas pelo `entrypoint.sh`
   com `importar_lexico --se-vazio`, ≈30 s na primeira vez e ≈10 s de
