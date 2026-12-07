@@ -7,7 +7,7 @@
 ruff==0.17.6
 
 # Cobertura dos testes do Django.
-coverage==7.17.5
+coverage==7.18.0
 
 # Varredura de CVE nas dependências instaladas.
 pip-audit==2.10.1
