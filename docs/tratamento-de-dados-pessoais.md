@@ -307,8 +307,9 @@ fila ao mesmo tempo.
   funcionamento: o de sessão (mantém o usuário conectado), o de segurança
   dos formulários (CSRF) e o de visitante (curtidas no blog sem conta). Não
   há cookies de publicidade nem de estatísticas de acesso.
-- **Google Fonts:** as fontes do site são carregadas do Google, que, por
-  isso, recebe o endereço IP de quem acessa as páginas.
+- **Fontes tipográficas:** são servidas pelo próprio site. O navegador do
+  visitante não faz requisições a serviços externos de fontes (como o Google
+  Fonts) e, portanto, o IP não é repassado a eles.
 
 ---
 

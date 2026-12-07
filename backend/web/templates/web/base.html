@@ -8,9 +8,10 @@
   {% block meta %}{% endblock %}
   <link rel="icon" href="{% static 'web/frasco.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'web/frasco.svg' %}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Source+Sans+3:wght@400;600;700&display=swap">
+  {# Fontes servidas pelo próprio site (sem Google Fonts), ver web/fontes/fontes.css. #}
+  <link rel="preload" href="{% static 'web/fontes/newsreader-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'web/fontes/source-sans-3-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'web/fontes/fontes.css' %}">
   <link rel="stylesheet" href="{% static 'web/neoscopio.css' %}">
   <script src="{% static 'web/neoscopio.js' %}" defer></script>
 </head>
