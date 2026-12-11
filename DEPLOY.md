@@ -264,6 +264,18 @@ planilha CSV está pronta. O método completo está em
   apagado assim que processado; a planilha fica 30 dias. Sem o worker os
   arquivos ficam na fila, sem erro. Em desenvolvimento, processe a fila com
   `docker compose exec backend python manage.py processar_analises --uma-vez`.
+- **Coleta do córpus:** o serviço `coletor` roda
+  `python manage.py coletar --continuo`, que a cada 6 horas busca as matérias
+  novas das fontes autorizadas (`detector/coleta.py`; hoje Agência Pública e
+  Jornal da USP, pela API do WordPress, a partir de 2022) e as grava no
+  volume `coleta_data`, em JSONL por fonte e mês. Na primeira subida ele
+  baixa os anos desde 2022, com 2 s de pausa entre pedidos. Para processar o
+  córpus fora da VPS, copie o volume e converta:
+
+  ```bash
+  docker compose -f docker-compose.prod.yml cp coletor:/coleta ./coleta
+  python manage.py coleta_para_limpo --origem ./coleta
+  ```
 
 ## 6. Monitoramento de erros (Sentry)
 

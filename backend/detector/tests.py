@@ -730,17 +730,82 @@ class CorpusLimpoTests(SimpleTestCase):
         achados = [' '.join(formas[i:j]) for i, j in ngramas(formas)]
         self.assertEqual(achados, ['fim de semana', 'semana de trabalho', 'trabalho remoto'])
 
-    def test_lista_de_palavras_so_ate_o_corte(self):
+    def test_pacotes_e_lista_so_ate_o_corte(self):
         import gzip
+        import json
+
+        import numpy as np
+
+        derivados = self.pasta / 'derivados'
+        for fonte in ('G1', 'VEJA'):
+            self._rodar_em('derivar_corpus', self.limpo, fonte=fonte, destino=str(derivados))
+
+        pacote = derivados / 'G1' / '2021'
+        meta = json.loads((pacote / 'meta.json').read_text(encoding='utf-8'))
+        self.assertEqual((meta['fonte'], meta['ano'], meta['palavras']), ('G1', 2021, 9))
+        with gzip.open(pacote / 'ngramas.tsv.gz', 'rt', encoding='utf-8') as f:
+            ngramas = {c[0]: c[1:] for c in (linha.rstrip('\n').split('\t') for linha in f)}
+        self.assertEqual(ngramas['home office'], ['2', '2', '0'])
+        # Contexto só de forma minúscula fora do dicionário (aqui, vazio: tudo é candidato).
+        with gzip.open(pacote / 'contextos.tsv.gz', 'rt', encoding='utf-8') as f:
+            contextos = dict(linha.rstrip('\n').split('\t') for linha in f)
+        self.assertIn('office', contextos)
+        self.assertNotIn('ele', contextos)  # menos de 4 letras
+        cooc = np.load(pacote / 'coocorrencias.npz')
+        self.assertEqual(len(cooc['vocab']), 0)  # nenhuma forma com 10+ ocorrências
 
         saida = self.pasta / 'lista.tsv.gz'
-        self._rodar('gerar_lista_corpus', ate=2019, saida=str(saida))
-
+        self._rodar_em('gerar_lista_corpus', derivados, ate=2019, saida=str(saida))
         with gzip.open(saida, 'rt', encoding='utf-8') as f:
             linhas = dict(linha.rstrip('\n').split('\t', 1) for linha in f)
         self.assertEqual(linhas['semana'], '2\t2018')
         self.assertEqual(linhas['outro'], '1\t2019')
         self.assertNotIn('office', linhas)
+        fontes = (self.pasta / 'lista-fontes.tsv').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(fontes, ['fonte\tano\tpalavras', 'G1\t2018\t10', 'G1\t2019\t5'])
+
+    def _rodar_em(self, comando, origem, **opcoes):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        posicionais = [opcoes.pop('fonte')] if 'fonte' in opcoes else []
+        call_command(comando, *posicionais, origem=str(origem), stdout=StringIO(), **opcoes)
+
+    def test_carolina_por_ano_de_publicacao(self):
+        import gzip
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from .derivados import ler_palavras
+
+        def doc(data, licenca, texto):
+            return f"""<TEI><teiHeader><fileDesc><publicationStmt>
+              <date type="Download">2021-05-23</date></publicationStmt>
+              <sourceDesc><biblFull><fileDesc><publicationStmt>{data}
+              <availability><license target="{licenca}">x</license></availability>
+              </publicationStmt></fileDesc></biblFull></sourceDesc></fileDesc></teiHeader>
+              <text><body><p>{texto}</p></body></text></TEI>"""
+
+        xml = ('<teiCorpus xmlns="http://www.tei-c.org/ns/1.0"><teiHeader/>'
+               + doc('<date>2017-10-31</date>', 'cc-by', 'O jabuti ganhou o prêmio.')
+               + doc('', 'cc-by-nc', 'Jabuti de novo.')
+               + '</teiCorpus>')
+        arquivo = self.pasta / 'UNIa.xml.gz'
+        with gzip.open(arquivo, 'wt', encoding='utf-8') as f:
+            f.write(xml)
+
+        destino = self.pasta / 'derivados'
+        call_command('importar_carolina', arquivos=[str(arquivo)], download=str(self.pasta),
+                     destino=str(destino), stdout=StringIO())
+
+        pasta = destino / 'CAROLINA_ARQ_BR'
+        self.assertEqual(dict(ler_palavras(pasta / '2017'))['jabuti'], 1)
+        # Sem data de publicação: vale o ano do download.
+        self.assertEqual(dict(ler_palavras(pasta / '2021')), {'jabuti': 1, 'de': 1, 'novo': 1})
+        self.assertEqual((pasta / '2021' / 'licencas.tsv').read_text(encoding='utf-8'),
+                         'cc-by-nc\t1\n')
 
     def test_expressoes_novas_e_em_alta(self):
         saida = self.pasta / 'expressoes.tsv'
@@ -887,3 +952,92 @@ class MudancaSemanticaTests(SimpleTestCase):
 
         linhas = saida.read_text(encoding='utf-8').splitlines()
         self.assertEqual(linhas[1].split('\t')[0], 'rede')
+
+
+class ColetaTests(SimpleTestCase):
+    """Coletor de WordPress com a API simulada."""
+
+    TEXTO = ('<p>A Câmara aprovou o <strong>projeto</strong> de lei que regula as big techs '
+             'no país, segundo o relator, que não quis comentar os detalhes da votação.</p>'
+             '<figure><figcaption>Legenda da foto</figcaption></figure>'
+             '<script>var x = 1;</script><h2>Próximos passos</h2>'
+             '<p>O texto segue para o Senado, que deve votar a proposta em uma semana '
+             'de esforço concentrado com os líderes dos partidos.</p>')
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.pasta, ignore_errors=True))
+
+    def _post(self, id_, data):
+        return {'id': id_, 'date': data, 'link': f'https://exemplo.org/{id_}',
+                'title': {'rendered': 'Big techs &#8211; projeto'},
+                'content': {'rendered': self.TEXTO}}
+
+    def test_extrai_paragrafos_sem_legenda_nem_script(self):
+        from .coleta import ExtratorTexto
+
+        self.assertEqual(ExtratorTexto.extrair(self.TEXTO)[1:], [
+            'Próximos passos',
+            'O texto segue para o Senado, que deve votar a proposta em uma semana de esforço '
+            'concentrado com os líderes dos partidos.',
+        ])
+
+    def test_coleta_pagina_grava_por_mes_e_nao_repete(self):
+        import datetime
+        import json
+
+        from .coleta import Arquivo, coletar_wordpress
+
+        paginas = {1: [self._post(1, '2022-01-05T10:00:00'), self._post(2, '2022-02-01T09:00:00')],
+                   2: [self._post(2, '2022-02-01T09:00:00'), self._post(3, '2022-02-03T08:00:00')]}
+        pedidos = []
+
+        def pedir(url):
+            pedidos.append(url)
+            pagina = int(url.rsplit('page=', 1)[1])
+            return paginas[pagina], {'X-WP-TotalPages': '2'}
+
+        config = {'base': 'https://exemplo.org', 'pausa': 0}
+        arquivo = Arquivo('TESTE', self.pasta)
+        novas = coletar_wordpress('TESTE', config, arquivo, datetime.date(2022, 1, 1),
+                                  pedir=pedir, dormir=lambda s: None, log=lambda m: None)
+
+        self.assertEqual(novas, 3)
+        self.assertIn('after=2022-01-01T00%3A00%3A00', pedidos[0])
+        self.assertEqual(sorted(p.name for p in (self.pasta / 'TESTE').iterdir()),
+                         ['2022-01.jsonl', '2022-02.jsonl'])
+        materia = json.loads((self.pasta / 'TESTE' / '2022-01.jsonl').read_text(encoding='utf-8'))
+        self.assertEqual(materia['titulo'], 'Big techs – projeto')
+        # Recarregado do disco, o arquivo sabe onde parou e não repete.
+        de_novo = Arquivo('TESTE', self.pasta)
+        self.assertEqual(de_novo.ultima_data, '2022-02-03T08:00:00')
+        self.assertFalse(de_novo.gravar({'id': 'TESTE-1', 'data': '2022-01-05T10:00:00'}))
+
+    def test_coleta_para_limpo(self):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        (self.pasta / 'coleta' / 'TESTE').mkdir(parents=True)
+        materias = [
+            {'id': 'a', 'data': '2022-03-01T00:00:00', 'titulo': 'Big techs no Congresso',
+             'texto': 'O projeto regula as big techs no país.\nOutro parágrafo da matéria.'},
+            {'id': 'b', 'data': '2023-01-10T00:00:00', 'titulo': 'Votação adiada',
+             'texto': 'O projeto regula as big techs no país. Ficou para fevereiro.'},
+        ]
+        with open(self.pasta / 'coleta' / 'TESTE' / '2022-03.jsonl', 'w', encoding='utf-8') as f:
+            f.write('\n'.join(json.dumps(m, ensure_ascii=False) for m in materias) + '\n')
+
+        call_command('coleta_para_limpo', origem=str(self.pasta / 'coleta'),
+                     destino=str(self.pasta / 'limpo'), stdout=StringIO())
+
+        limpo = self.pasta / 'limpo' / 'TESTE'
+        self.assertEqual((limpo / '2022.txt').read_text(encoding='utf-8'),
+                         'Big techs no Congresso\nO projeto regula as big techs no país.\n'
+                         'Outro parágrafo da matéria.\n')
+        self.assertEqual((limpo / '2023.txt').read_text(encoding='utf-8'),
+                         'Votação adiada\nFicou para fevereiro.\n')

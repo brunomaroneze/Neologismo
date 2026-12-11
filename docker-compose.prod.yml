@@ -102,6 +102,26 @@ services:
     healthcheck:
       disable: true
 
+  # Coleta do córpus: baixa, a cada 6 horas, as matérias novas das fontes que
+  # autorizam a reprodução (detector/coleta.py) e as guarda no volume
+  # coleta_data. Gasta pouca CPU e memória: o tempo vai nas pausas entre
+  # pedidos. O processamento pesado (pacotes, n-gramas, vetores) roda fora da
+  # VPS, sobre uma cópia do volume (DEPLOY.md, seção 5).
+  coletor:
+    extends:
+      service: backend
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PULAR_PREPARACAO: "1"
+      NEOSCOPIO_COLETA: /coleta
+    volumes:
+      - coleta_data:/coleta
+    command: python manage.py coletar --continuo --intervalo 6
+    healthcheck:
+      disable: true
+
   caddy:
     image: caddy:2-alpine
     restart: always
@@ -125,5 +145,6 @@ services:
 volumes:
   postgres_data:
   media_data:
+  coleta_data:
   caddy_data:
   caddy_config:
