@@ -633,6 +633,65 @@ class ImportarLexicoTests(TestCase):
         self.assertEqual(list(PalavraVolp.objects.values_list('palavra', flat=True)), ['criptoativo'])
 
 
+class LimparCorpusTests(SimpleTestCase):
+    """Limpeza do córpus local, com uma árvore EXC/NEO mínima."""
+
+    def test_ano_e_site_vem_do_caminho(self):
+        from .management.commands.limpar_corpus import ano_do_caminho, nome_do_site
+
+        self.assertEqual(ano_do_caminho('NEO/ISTOE_N/news-DEZEMBRO-2023/1900-27_12_2023.txt'), 2023)
+        self.assertEqual(ano_do_caminho('EXC/Veja_E/news-2014.txt'), 2014)
+        self.assertIsNone(ano_do_caminho('EXC/lixo_extrator.txt'))
+        self.assertEqual(nome_do_site('IstoE_E'), 'ISTOE')
+        self.assertEqual(nome_do_site('ISTOE_N'), 'ISTOE')
+
+    def test_normaliza_acentos_e_espacos(self):
+        from .management.commands.limpar_corpus import normalizar
+
+        self.assertEqual(normalizar('Bras­ília e  São Paulo '), 'Brasília e São Paulo')
+        self.assertEqual(normalizar('notÃ­cia de cafÃ©'), 'notícia de café')
+
+    def test_junta_linhas_recuadas(self):
+        from .management.commands.limpar_corpus import paragrafos
+
+        linhas = ['Os brasileiros estão mais otimistas com\n', '        relação ao emprego.\n',
+                  '\n', 'Outro parágrafo.\n', '  Recuado, mas depois de ponto.\n']
+        self.assertEqual(list(paragrafos(linhas)), [
+            'Os brasileiros estão mais otimistas com relação ao emprego.',
+            'Outro parágrafo.',
+            'Recuado, mas depois de ponto.',
+        ])
+
+    def test_comando_remove_frases_repetidas_e_separa_por_ano(self):
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(pasta, ignore_errors=True))
+        origem, destino = pasta / 'Portugues', pasta / 'limpo'
+        (origem / 'EXC' / 'G1_E').mkdir(parents=True)
+        (origem / 'NEO' / 'G1_N' / '2021').mkdir(parents=True)
+        (origem / 'EXC' / 'G1_E' / '2019.txt').write_text(
+            'O governo anunciou a medida ontem. Sim.\n', encoding='utf-8')
+        (origem / 'NEO' / 'G1_N' / '2021' / 'jan-2021.txt').write_text(
+            'O GOVERNO ANUNCIOU A MEDIDA ONTEM! Sim. A live bombou na internet.\n',
+            encoding='utf-8')
+        (origem / 'EXC' / 'lixo_extrator.txt').write_text('stellantis\n', encoding='utf-8')
+
+        call_command('limpar_corpus', origem=str(origem), destino=str(destino), stdout=StringIO())
+
+        self.assertEqual((destino / 'G1' / '2019.txt').read_text(encoding='utf-8'),
+                         'O governo anunciou a medida ontem. Sim.\n')
+        # A frase repetida sai (mesmo em caixa alta); a frase curta fica.
+        self.assertEqual((destino / 'G1' / '2021.txt').read_text(encoding='utf-8'),
+                         'Sim. A live bombou na internet.\n')
+        relatorio = (destino / 'relatorio.tsv').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(relatorio[1:], ['G1\t2019\t1\t7\t7', 'G1\t2021\t1\t12\t6'])
+
+
 class ExtratorApiTests(APITestCase):
     url = '/api/extrator/'
 
