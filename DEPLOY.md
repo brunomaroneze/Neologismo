@@ -230,8 +230,8 @@ planilha CSV está pronta. O método completo está em
     de exclusão de Jesus (2026), textos jornalísticos de 2007 a 2019.
     Com 3 ou mais ocorrências (`MIN_OCORRENCIAS_CORPUS`), **filtra**; com 1
     ou 2, só **informa** ("atestada N vezes no corpus de exclusão, desde
-    ANO"). Gerado por `python manage.py gerar_lista_corpus <pasta dos zips>`;
-    os textos do corpus não ficam no repositório.
+    ANO"). Gerado por `python manage.py gerar_lista_corpus` (depois do
+    `limpar_corpus`); os textos do corpus não ficam no repositório.
   - `volp.txt.gz`: VOLP da ABL (coleta de 1º/11/2026). Só **informa**.
     **Não fica no repositório** (os dados são da ABL), então a imagem sai
     sem ele e o `importar_lexico` deixa a tabela do VOLP como está. Para

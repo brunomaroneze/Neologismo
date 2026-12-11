@@ -692,6 +692,77 @@ class LimparCorpusTests(SimpleTestCase):
         self.assertEqual(relatorio[1:], ['G1\t2019\t1\t7\t7', 'G1\t2021\t1\t12\t6'])
 
 
+class CorpusLimpoTests(SimpleTestCase):
+    """Lista de palavras e expressões a partir de um córpus limpo mínimo."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.pasta, ignore_errors=True))
+        self.limpo = self.pasta / 'limpo'
+        textos = {
+            ('G1', 2018): 'O fim de semana foi tranquilo. A inteligência artificial avança.\n',
+            ('G1', 2019): 'Outro fim de semana chuvoso.\n',
+            ('G1', 2021): 'O home office cresceu. Mais home office, disse ele.\n',
+            ('VEJA', 2022): 'Empresas adotam home office e inteligência artificial.\n'
+                            'A Inteligência Artificial Generativa chegou.\n',
+            ('VEJA', 2023): 'Home office de vez. Fim de semana com inteligência artificial.\n',
+        }
+        for (site, ano), texto in textos.items():
+            (self.limpo / site).mkdir(parents=True, exist_ok=True)
+            (self.limpo / site / f'{ano}.txt').write_text(texto, encoding='utf-8')
+
+    def _rodar(self, comando, **opcoes):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command(comando, origem=str(self.limpo), stdout=StringIO(), **opcoes)
+
+    def test_trechos_e_ngramas(self):
+        from .corpus import ngramas, trechos
+
+        self.assertEqual(list(trechos('O home office, em 2021, cresceu.')),
+                         [['O', 'home', 'office'], ['em'], ['cresceu']])
+        formas = ['o', 'fim', 'de', 'semana', 'de', 'trabalho', 'remoto']
+        achados = [' '.join(formas[i:j]) for i, j in ngramas(formas)]
+        self.assertEqual(achados, ['fim de semana', 'semana de trabalho', 'trabalho remoto'])
+
+    def test_lista_de_palavras_so_ate_o_corte(self):
+        import gzip
+
+        saida = self.pasta / 'lista.tsv.gz'
+        self._rodar('gerar_lista_corpus', ate=2019, saida=str(saida))
+
+        with gzip.open(saida, 'rt', encoding='utf-8') as f:
+            linhas = dict(linha.rstrip('\n').split('\t', 1) for linha in f)
+        self.assertEqual(linhas['semana'], '2\t2018')
+        self.assertEqual(linhas['outro'], '1\t2019')
+        self.assertNotIn('office', linhas)
+
+    def test_expressoes_novas_e_em_alta(self):
+        saida = self.pasta / 'expressoes.tsv'
+        self._rodar('expressoes_recentes', ate=2019, minimo=2, min_sites=1, razao=1.4,
+                    partes=2, saida=str(saida))
+
+        linhas = saida.read_text(encoding='utf-8').splitlines()
+        cabecalho = linhas[0].split('\t')
+        dados = {c[0]: dict(zip(cabecalho, c, strict=True))
+                 for c in (linha.split('\t') for linha in linhas[1:])}
+        self.assertEqual(dados['home office']['situacao'], 'nova')
+        self.assertEqual(dados['home office']['ocorr_estudo'], '4')
+        self.assertEqual(dados['home office']['sites_estudo'], '2')
+        self.assertEqual(dados['home office']['anos'], '2021:2 2022:1 2023:1')
+        self.assertEqual(dados['inteligência artificial']['situacao'], 'em alta')
+        self.assertEqual(dados['inteligência artificial']['primeiro_ano'], '2018')
+        # Uma das três ocorrências no estudo é "Inteligência Artificial".
+        self.assertEqual(dados['inteligência artificial']['prop_maiusculas'], '0.33')
+        # "fim de semana" tem a mesma frequência antes e depois: não cresceu.
+        self.assertNotIn('fim de semana', dados)
+
+
 class ExtratorApiTests(APITestCase):
     url = '/api/extrator/'
 
@@ -776,3 +847,43 @@ class ExtratorApiTests(APITestCase):
 class LimparTextoTests(SimpleTestCase):
     def test_tira_nulos_e_espacos_das_pontas(self):
         self.assertEqual(limpar_texto('  meu\x00 texto \n'), 'meu texto')
+
+
+class MudancaSemanticaTests(SimpleTestCase):
+    def test_palavra_que_muda_de_vizinhanca_vem_primeiro(self):
+        import random
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(pasta, ignore_errors=True))
+        grupos = {
+            'pesca': 'peixe barco anzol pescador lago isca canoa vara margem cardume'.split(),
+            'internet': 'internet computador dados site senha servidor link usuário wifi email'.split(),
+            'cozinha': 'panela fogão receita tempero forno colher prato sal açúcar massa'.split(),
+        }
+        sorteio = random.Random(0)
+
+        def texto(rede_com):
+            frases = []
+            for _ in range(600):
+                grupo = sorteio.choice(list(grupos))
+                palavras = sorteio.sample(grupos[grupo], 5)
+                if grupo == rede_com:
+                    palavras.insert(2, 'rede')
+                frases.append(' '.join(palavras) + '.')
+            return '\n'.join(frases) + '\n'
+
+        for ano, rede_com in ((2018, 'pesca'), (2022, 'internet')):
+            (pasta / 'limpo' / 'G1').mkdir(parents=True, exist_ok=True)
+            (pasta / 'limpo' / 'G1' / f'{ano}.txt').write_text(texto(rede_com), encoding='utf-8')
+
+        saida = pasta / 'mudanca.tsv'
+        call_command('mudanca_semantica', origem=str(pasta / 'limpo'), ate=2019, min_freq=1,
+                     dim=8, vizinhos_k=5, janela=2, saida=str(saida), stdout=StringIO())
+
+        linhas = saida.read_text(encoding='utf-8').splitlines()
+        self.assertEqual(linhas[1].split('\t')[0], 'rede')

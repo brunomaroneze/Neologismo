@@ -64,11 +64,16 @@ arquivo separado, para que a origem de cada palavra seja rastreável.
   deles.
 - **Arquivo:** `corpus-exclusao.tsv.gz`, com 704.962 formas distintas. Para
   cada uma, registra o número de ocorrências e o primeiro ano em que aparece.
-- **Geração:** `python manage.py gerar_lista_corpus <pasta com os .zip>`.
+- **Geração:** em duas etapas, com os textos no computador da equipe:
+  1. `python manage.py limpar_corpus` junta os textos num arquivo por site e
+     ano (`corpus/limpo/<SITE>/<ano>.txt`) e remove as frases repetidas
+     dentro de cada site, mantendo a ocorrência mais antiga;
+  2. `python manage.py gerar_lista_corpus --ate 2019` gera a lista com os
+     anos até o corte.
   - A tokenização pega sequências de letras do português, com hífen interno
     ("ex-ministro"), e converte para minúsculas.
-  - O ano vem do nome de cada arquivo. Arquivos com ano posterior a 2019 são
-    ignorados (no corpus atual, nenhum).
+  - A lista atual (704.962 formas) foi gerada antes dessa limpeza, direto dos
+    arquivos .zip do corpus.
 - **Uso:**
   - formas com **3 ou mais** ocorrências entram no filtro;
   - formas com **1 ou 2** ocorrências não filtram. O candidato aparece com a
@@ -332,8 +337,9 @@ retirado depois desta avaliação e volta só depois de revisto.
    fixadas em `backend/requirements.txt` e `backend/requirements-modelos.txt`.
 2. Carregue as listas com `python manage.py importar_lexico`.
 3. Para refazer a lista do corpus de exclusão a partir dos textos, rode
-   `python manage.py gerar_lista_corpus <pasta com os .zip>`. Os textos são
-   do projeto de Jesus (2026).
+   `python manage.py limpar_corpus` e depois
+   `python manage.py gerar_lista_corpus --ate 2019`. Os textos são do
+   projeto de Jesus (2026).
 4. Para uma análise idêntica a uma feita no site, também é necessário o
    conteúdo da lista de "não é neologismo" da equipe (`PalavraIgnorada`) na
    data da análise.
