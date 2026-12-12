@@ -950,3 +950,94 @@ class SincronizarEquipeTests(TestCase):
         call_command('sincronizar_equipe', stdout=StringIO())
         self.assertEqual(MembroEquipe.objects.count(), 38)
 
+
+
+@override_settings(SITE_RESTRITO=True)
+class LancamentoRestritoTests(BaseWeb):
+    """Lançamento restrito (config/restrito.py): o público vê os verbetes, o
+    blog e as páginas informativas; o resto fica só para a equipe."""
+
+    FECHADAS = ('web:extrator', 'web:enviar', 'web:meus_envios', 'web:perfil', 'account_signup')
+
+    def test_publico_ve_verbetes_e_paginas_sem_links_fechados(self):
+        verbete = criar_verbete(self.autor, 'Biscoitar')
+        for url in (reverse('web:inicio'), reverse('web:verbete', args=[verbete.pk]),
+                    reverse('web:sobre'), reverse('blog:lista')):
+            with self.subTest(url=url):
+                resposta = self.client.get(url)
+                self.assertEqual(resposta.status_code, 200)
+                for nome in self.FECHADAS:
+                    self.assertNotContains(resposta, f'href="{reverse(nome)}"')
+                self.assertNotContains(resposta, 'Cadastrar-se')
+        self.assertNotContains(self.client.get(reverse('web:inicio')), f'action="{reverse("web:curtir", args=[verbete.pk])}"')
+
+    def test_publico_nao_abre_as_funcoes_fechadas(self):
+        for nome in self.FECHADAS:
+            with self.subTest(nome=nome):
+                resposta = self.client.get(reverse(nome))
+                self.assertEqual(resposta.status_code, 403)
+                self.assertContains(resposta, 'ainda não está aberta ao público', status_code=403)
+
+    def test_conta_comum_nao_curte_nem_comenta_nem_usa_o_extrator(self):
+        verbete = criar_verbete(self.autor, 'Biscoitar')
+        self.client.force_login(self.autor)
+        for metodo, url in (
+            ('get', reverse('web:extrator')),
+            ('post', reverse('web:curtir', args=[verbete.pk])),
+            ('post', reverse('blog:curtir', args=['um-post'])),
+            ('post', reverse('blog:comentar', args=['um-post'])),
+            ('post', reverse('web:enviar')),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(getattr(self.client, metodo)(url).status_code, 403)
+        self.assertFalse(verbete.likes.exists())
+
+    def test_equipe_usa_tudo(self):
+        self.client.force_login(self.equipe)
+        for nome in ('web:extrator', 'web:enviar', 'web:perfil'):
+            with self.subTest(nome=nome):
+                self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
+        self.assertContains(self.client.get(reverse('web:inicio')), f'href="{reverse("web:extrator")}"')
+
+    def test_login_da_equipe_continua_no_ar_sem_cadastro(self):
+        resposta = self.client.get(reverse('account_login'))
+        self.assertEqual(resposta.status_code, 200)
+        self.assertContains(resposta, 'Acesso da equipe do projeto.')
+        self.assertNotContains(resposta, 'Cadastre-se')
+
+        resposta = self.client.post(reverse('account_login'), {'login': 'moderadora', 'password': SENHA})
+        self.assertNotEqual(resposta.status_code, 403)
+
+    def test_cadastro_fechado_tambem_no_adaptador(self):
+        from django.test import RequestFactory
+
+        from usuario.adaptadores import ContaAdapter, ContaSocialAdapter
+
+        request = RequestFactory().get('/')
+        self.assertFalse(ContaAdapter(request).is_open_for_signup(request))
+        self.assertFalse(ContaSocialAdapter(request).is_open_for_signup(request, None))
+
+    def test_api_fechada_ao_publico_e_aberta_a_equipe_por_token(self):
+        from rest_framework.authtoken.models import Token
+
+        resposta = self.client.post('/api/cadastro/', {'username': 'nova'})
+        self.assertEqual(resposta.status_code, 403)
+        self.assertIn('ainda não está aberta', resposta.json()['detail'])
+
+        comum = Token.objects.create(user=self.autor)
+        resposta = self.client.post('/api/extrator/', {'texto': 'teste'},
+                                    HTTP_AUTHORIZATION=f'Token {comum.key}')
+        self.assertEqual(resposta.status_code, 403)
+
+        da_equipe = Token.objects.create(user=self.equipe)
+        resposta = self.client.get('/api/neologismos/meus/', HTTP_AUTHORIZATION=f'Token {da_equipe.key}')
+        self.assertEqual(resposta.status_code, 200)
+
+    def test_leitura_da_api_continua_publica(self):
+        criar_verbete(self.autor, 'Biscoitar')
+        self.assertEqual(self.client.get('/api/neologismos/').status_code, 200)
+
+    @override_settings(SITE_RESTRITO=False)
+    def test_desligado_abre_tudo(self):
+        self.assertEqual(self.client.get(reverse('account_signup')).status_code, 200)
+        self.assertContains(self.client.get(reverse('web:inicio')), 'Cadastrar-se')

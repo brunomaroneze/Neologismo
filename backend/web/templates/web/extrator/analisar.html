@@ -109,7 +109,7 @@
 
   <section class="secao extrator__metodo" id="como-funciona" aria-labelledby="titulo-metodo">
     <h2 class="titulo-2" id="titulo-metodo">Como o extrator funciona</h2>
-    <p>O extrator segue o critério lexicográfico: é candidata a neologismo a palavra que não consta no corpus de exclusão. Ele aponta unidades simples ou hifenizadas; não detecta neologismos semânticos nem sintagmáticos.</p>
+    <p>O extrator segue o critério lexicográfico: é candidata a neologismo a palavra que não consta no corpus de exclusão. Ele aponta unidades simples ou hifenizadas; não detecta neologismos semânticos nem sintagmáticos. O método segue o de JESUS, Ana Maria Ribeiro de. Neologismos formados por composição neoclássica: padrões, morfologia e crítica cultural. <em>Domínios de Lingu@gem</em>, v. 19, e019050, 2026. DOI: <a href="https://doi.org/10.14393/DLv19a2025-50" rel="noopener">10.14393/DLv19a2025-50</a>.</p>
     <ol class="extrator__passos">
       <li><strong>Análise linguística.</strong> O texto é segmentado, etiquetado e lematizado pelo spaCy (modelo <code>pt_core_news_sm</code>). Só substantivos, adjetivos e verbos são considerados. Nomes de pessoas, lugares e organizações, reconhecidos pelo próprio spaCy, ficam de fora, assim como palavras com maiúscula no meio da frase, números, horas, endereços de internet e palavras com menos de três letras.</li>
       <li><strong>Corpus de exclusão.</strong> Cada palavra é procurada na forma escrita, no lema, sem pronome enclítico e na grafia anterior ao Acordo Ortográfico em duas fontes:

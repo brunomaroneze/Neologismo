@@ -61,6 +61,7 @@ openssl rand -base64 32
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Credenciais do banco |
 | `SECURE_HSTS_SECONDS` | Comece em `3600`. Veja a nota sobre HSTS abaixo |
 | `GUNICORN_WORKERS` | Regra prática: `(2 × núcleos) + 1` |
+| `SITE_RESTRITO` | `True` (padrão): lançamento restrito. O público vê só os verbetes, o blog e as páginas informativas. Cadastro, extrator, envio, perfil, curtidas e comentários ficam só para a equipe (contas `is_staff`, criadas pelos administradores), que entra por `/conta/login/`. Só passe para `False` depois da aprovação do tratamento de dados pessoais (LGPD) |
 
 O compose de produção **falha na hora** se `DOMINIO`, `EMAIL_ACME`,
 `SECRET_KEY` ou as credenciais do banco estiverem vazias — é de propósito,

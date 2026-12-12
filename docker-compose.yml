@@ -35,6 +35,7 @@ services:
     environment:
       SECRET_KEY: ${SECRET_KEY:-chave-de-desenvolvimento-nao-use-em-producao}
       DEBUG: ${DEBUG:-True}
+      SITE_RESTRITO: ${SITE_RESTRITO:-True}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost,backend}
       DATABASE_URL: postgres://${POSTGRES_USER:-admin_neologismo}:${POSTGRES_PASSWORD:-senha123}@db:5432/${POSTGRES_DB:-banco_neologismo}
       POSTGRES_HOST: db

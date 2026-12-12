@@ -52,6 +52,10 @@ services:
       SITE_URL: https://${DOMINIO}
       # DOI do Zenodo exibido no rodapé (docs/VERSIONAMENTO.md). Vazio = oculto.
       DOI: ${DOI:-}
+      # Lançamento restrito (backend/config/restrito.py): cadastro, extrator,
+      # envio, perfil, curtidas e comentários só para a equipe. Ligado se
+      # ausente; só desligue com a aprovação do tratamento de dados (LGPD).
+      SITE_RESTRITO: ${SITE_RESTRITO:-True}
       # E-mail: sem EMAIL_HOST o Django descarta os envios em silêncio em vez
       # de travar cada request tentando um SMTP inexistente.
       EMAIL_HOST: ${EMAIL_HOST:-}

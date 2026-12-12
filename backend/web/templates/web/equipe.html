@@ -33,7 +33,7 @@
   </div>
 </div>
 
-<section class="chamada">
+{% if not site_restrito %}<section class="chamada">
   <div class="conteiner chamada__corpo">
     <h2 class="titulo-2">Quer contribuir?</h2>
     <p>Não precisa estar na equipe: qualquer pessoa com conta pode enviar uma palavra nova.</p>
@@ -42,5 +42,5 @@
       <a class="botao botao--secundario" href="{% url 'web:sobre' %}">Sobre o projeto</a>
     </div>
   </div>
-</section>
+</section>{% endif %}
 {% endblock %}

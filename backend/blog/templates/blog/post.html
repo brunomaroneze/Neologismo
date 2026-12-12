@@ -35,7 +35,7 @@
         </div>
       </article>
 
-      {% if post.publicado %}
+      {% if post.publicado and not site_restrito %}
       <section class="blog-cartao blog-comentarios" id="comentarios" aria-labelledby="titulo-comentarios">
         <h2 class="blog-comentarios__titulo" id="titulo-comentarios">{{ comentarios|length }} comentário{{ comentarios|length|pluralize }}</h2>
 

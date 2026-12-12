@@ -45,25 +45,31 @@
         <nav aria-label="Navegação principal">
           <ul class="navegacao__links">
             <li><a href="{% url 'web:inicio' %}" {% if nome == 'inicio' %}aria-current="page"{% endif %}>Explorar</a></li>
+            {% if not site_restrito %}
             <li><a href="{% url 'web:enviar' %}" {% if nome == 'enviar' %}aria-current="page"{% endif %}>Enviar</a></li>
             <li><a href="{% url 'web:extrator' %}" {% if '/extrator' in request.path %}aria-current="page"{% endif %}>Extrator</a></li>
+            {% endif %}
             <li><a href="{% url 'blog:lista' %}" {% if request.resolver_match.app_name == 'blog' and 'admin-painel' not in request.path %}aria-current="page"{% endif %}>Blog</a></li>
             <li><a href="{% url 'web:sobre' %}" {% if nome == 'sobre' %}aria-current="page"{% endif %}>Sobre</a></li>
             <li><a href="{% url 'web:equipe' %}" {% if nome == 'equipe' %}aria-current="page"{% endif %}>Equipe</a></li>
             <li><a href="{% url 'web:referencias' %}" {% if nome == 'referencias' %}aria-current="page"{% endif %}>Indicações de leitura</a></li>
-            {% if user.is_authenticated %}<li><a href="{% url 'web:meus_envios' %}" {% if nome == 'meus_envios' %}aria-current="page"{% endif %}>Minhas palavras</a></li>{% endif %}
+            {% if user.is_authenticated and not site_restrito %}<li><a href="{% url 'web:meus_envios' %}" {% if nome == 'meus_envios' %}aria-current="page"{% endif %}>Minhas palavras</a></li>{% endif %}
             {% if user.is_staff %}<li><a href="{% url 'web:moderacao' %}" {% if 'admin-painel' in request.path %}aria-current="page"{% endif %}>Painel</a></li>{% endif %}
           </ul>
         </nav>
 
         <div class="sessao">
           {% if user.is_authenticated %}
+            {% if site_restrito %}
+            <span class="sessao__ola">Olá, <strong>{{ user.username }}</strong></span>
+            {% else %}
             <a class="sessao__ola" href="{% url 'web:perfil' %}" title="Meu perfil">Olá, <strong>{{ user.username }}</strong></a>
+            {% endif %}
             <form method="post" action="{% url 'account_logout' %}">
               {% csrf_token %}
               <button class="botao-barra" type="submit">Sair</button>
             </form>
-          {% else %}
+          {% elif not site_restrito %}
             <a class="botao-barra" href="{% url 'account_login' %}">Entrar</a>
             <a class="botao-barra botao-barra--cheio" href="{% url 'account_signup' %}">Cadastrar-se</a>
           {% endif %}
@@ -104,8 +110,10 @@
         <h2>Explorar</h2>
         <ul>
           <li><a href="{% url 'web:inicio' %}">Todos os neologismos</a></li>
+          {% if not site_restrito %}
           <li><a href="{% url 'web:enviar' %}">Enviar um neologismo</a></li>
           <li><a href="{% url 'web:extrator' %}">Extrator de neologismos</a></li>
+          {% endif %}
         </ul>
       </nav>
       <nav aria-label="O projeto">

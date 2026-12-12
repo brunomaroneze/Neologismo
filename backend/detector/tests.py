@@ -245,6 +245,7 @@ class ExtratorTests(TestCase):
         self.assertContains(resposta, 'Como o extrator funciona')
         self.assertContains(resposta, 'CC BY 4.0')
         self.assertContains(resposta, '10.14393/DLv19a2025-50')
+        self.assertContains(resposta, 'arXiv:<a href="https://arxiv.org/abs/2303.16098"')
 
         resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO})
         self.assertRedirects(resposta, f"{reverse('account_login')}?next={reverse('web:extrator')}",
