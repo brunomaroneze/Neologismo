@@ -123,13 +123,18 @@
           <li><a href="{% url 'blog:lista' %}">Blog</a></li>
           <li><a href="{% url 'web:equipe' %}">Equipe</a></li>
           <li><a href="{% url 'web:referencias' %}">Indicações de leitura</a></li>
+          {% if lancamento_restrito %}
+          <li><a href="{% url 'web:privacidade' %}">Aviso de privacidade</a></li>
+          {% else %}
           <li><a href="{% url 'web:privacidade' %}">Política de Privacidade</a></li>
           <li><a href="{% url 'web:termos' %}">Termos de Uso</a></li>
+          {% endif %}
         </ul>
       </nav>
     </div>
     <div class="rodape__base">
       <div class="conteiner">
+        <p>Textos e verbetes sob a licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" rel="noopener license">CC BY 4.0</a>, salvo indicação em contrário.</p>
         <p>© {% now "Y" %} Neoscópio — projeto de iniciação científica. Universidade Federal do Espírito Santo (UFES) · Av. Fernando Ferrari, 514 – Goiabeiras, Vitória – ES, 29075-910. Universidade Federal da Grande Dourados (UFGD) · Dourados – MS.</p>
         <p>
           {% if versao.oficial %}Versão {{ versao.numero }}{% else %}Versão de desenvolvimento{% if versao.numero != 'dev' %} ({{ versao.numero }}{% if versao.commit %} · {{ versao.commit }}{% endif %}){% endif %}{% endif %}{% if versao.doi %} · DOI: <a href="https://doi.org/{{ versao.doi }}" target="_blank" rel="noopener">{{ versao.doi }}</a>{% endif %}

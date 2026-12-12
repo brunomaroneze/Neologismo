@@ -1037,7 +1037,23 @@ class LancamentoRestritoTests(BaseWeb):
         criar_verbete(self.autor, 'Biscoitar')
         self.assertEqual(self.client.get('/api/neologismos/').status_code, 200)
 
+    def test_aviso_de_privacidade_e_licenca_no_lugar_dos_rascunhos(self):
+        resposta = self.client.get(reverse('web:privacidade'))
+        self.assertContains(resposta, 'Aviso de privacidade')
+        self.assertNotContains(resposta, 'Política de Privacidade')
+        self.assertContains(resposta, 'CC BY 4.0')
+        self.assertNotContains(resposta, f'href="{reverse("web:termos")}"')
+
+        self.assertEqual(self.client.get(reverse('web:termos')).status_code, 404)
+        self.assertNotContains(self.client.get(reverse('web:sitemap')), reverse('web:termos'))
+
+        # Os textos legais são os mesmos para a equipe.
+        self.client.force_login(self.equipe)
+        self.assertContains(self.client.get(reverse('web:inicio')), 'Aviso de privacidade')
+
     @override_settings(SITE_RESTRITO=False)
     def test_desligado_abre_tudo(self):
         self.assertEqual(self.client.get(reverse('account_signup')).status_code, 200)
         self.assertContains(self.client.get(reverse('web:inicio')), 'Cadastrar-se')
+        self.assertContains(self.client.get(reverse('web:privacidade')), 'Política de Privacidade')
+        self.assertEqual(self.client.get(reverse('web:termos')).status_code, 200)

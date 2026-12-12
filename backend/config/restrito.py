@@ -108,4 +108,8 @@ class LancamentoRestritoMiddleware:
 
 def contexto(request):
     """Para os templates esconderem os links do que está fechado."""
-    return {'site_restrito': restrito_para(request)}
+    return {
+        'site_restrito': restrito_para(request),
+        # Igual para todos, inclusive a equipe: os textos legais do site.
+        'lancamento_restrito': settings.SITE_RESTRITO,
+    }

@@ -1,0 +1,48 @@
+{% extends 'web/base.html' %}
+
+{% block titulo %}Aviso de privacidade — Neoscópio{% endblock %}
+
+{% block conteudo %}
+<section class="abertura">
+  <div class="conteiner">
+    <div class="abertura__corpo">
+      <span class="rotulo">Institucional</span>
+      <h1 class="titulo-1">Aviso de privacidade</h1>
+      <p class="lead">Nesta fase, o Neoscópio é um site de consulta: não há cadastro, comentários nem envio de dados pelo público. Este aviso explica os poucos dados técnicos tratados quando você visita o site, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).</p>
+      <p>Última atualização: 12 de dezembro de 2026.</p>
+    </div>
+  </div>
+</section>
+
+<div class="conteiner">
+  <section class="secao prosa" aria-labelledby="responsavel">
+    <h2 class="titulo-2" id="responsavel">Quem é o responsável</h2>
+    <p>O Neoscópio é um projeto registrado na Universidade Federal do Espírito Santo (UFES), em parceria com a Universidade Federal da Grande Dourados (UFGD). Para qualquer assunto sobre dados pessoais, escreva para <a href="mailto:{{ contato }}">{{ contato }}</a>.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="dados">
+    <h2 class="titulo-2" id="dados">O que é tratado quando você visita o site</h2>
+    <ul>
+      <li><strong>Dados técnicos de acesso.</strong> Como todo site, o servidor registra o endereço IP, a data, a hora, a página acessada e o navegador usado. Esses registros servem só para manter o site seguro e funcionando (por exemplo, para conter acessos abusivos) e são guardados por tempo limitado.</li>
+      <li><strong>Cookies.</strong> O site não usa cookies de publicidade nem de estatísticas de acesso. Usa apenas cookies técnicos: o de segurança (CSRF), que protege os formulários, e o de sessão, que mantém conectados os integrantes da equipe do projeto.</li>
+      {% if sentry %}<li><strong>Relatórios de erro.</strong> Quando acontece um erro no site, um relatório técnico é enviado ao serviço de monitoramento Sentry, configurado para não incluir dados pessoais como o endereço IP de quem visita.</li>{% endif %}
+    </ul>
+    <p>Esses dados não são usados em pesquisa, não são vendidos nem cedidos a ninguém e não são usados para identificar quem visita o site. O site e os registros ficam num servidor da Hostinger em São Paulo (Brasil).</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="direitos">
+    <h2 class="titulo-2" id="direitos">Seus direitos</h2>
+    <p>Pela LGPD (art. 18), você pode pedir, a qualquer momento, confirmação de que tratamos dados seus, acesso a eles, correção e eliminação, entre outros direitos. Escreva para <a href="mailto:{{ contato }}">{{ contato }}</a>. Se não ficar satisfeito com a resposta, você pode recorrer à Autoridade Nacional de Proteção de Dados (ANPD).</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="licenca">
+    <h2 class="titulo-2" id="licenca">Uso do conteúdo</h2>
+    <p>Os textos e os verbetes do Neoscópio estão sob a licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" rel="noopener">Creative Commons Atribuição 4.0 Internacional (CC BY 4.0)</a>, salvo indicação em contrário: você pode copiá-los e adaptá-los, inclusive para fins comerciais, desde que cite o Neoscópio como fonte.</p>
+  </section>
+
+  <section class="secao prosa" aria-labelledby="mudancas">
+    <h2 class="titulo-2" id="mudancas">Mudanças</h2>
+    <p>Quando o site abrir novas funções ao público, como o cadastro, este aviso dará lugar a uma política de privacidade completa. A data da última atualização fica no topo da página.</p>
+  </section>
+</div>
+{% endblock %}
