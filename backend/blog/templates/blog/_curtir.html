@@ -1,4 +1,12 @@
 {# Curtir um post: qualquer pessoa, com ou sem conta. Funciona sem JavaScript; com ele, neoscopio.js atualiza sem recarregar. #}
+{% if site_restrito %}
+<span class="curtir" aria-label="{{ post.total_curtidas }} curtidas.">
+  <span class="curtir__botao">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.9 4.5 7.3 4.5c2 0 3.6 1.1 4.7 2.7 1.1-1.6 2.7-2.7 4.7-2.7 3.4 0 5.7 3.3 4.5 6.7-1.7 4.7-9.2 9.3-9.2 9.3Z"/></svg>
+    <span>{{ post.total_curtidas }}</span>
+  </span>
+</span>
+{% else %}
 <form class="curtir" method="post" action="{% url 'blog:curtir' post.slug %}" data-curtir>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -9,3 +17,4 @@
     <span data-curtir-total>{{ post.total_curtidas }}</span>
   </button>
 </form>
+{% endif %}

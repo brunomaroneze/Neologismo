@@ -8,7 +8,7 @@
     <p class="lead">O endereço pode ter mudado, ou a palavra que você procura ainda não foi registrada no banco.</p>
     <div class="botoes">
       <a class="botao" href="{% url 'web:inicio' %}">Ir para o banco</a>
-      <a class="botao botao--secundario" href="{% url 'web:enviar' %}">Enviar um neologismo</a>
+      {% if not site_restrito %}<a class="botao botao--secundario" href="{% url 'web:enviar' %}">Enviar um neologismo</a>{% endif %}
     </div>
   </div>
 </div></div>

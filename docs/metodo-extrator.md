@@ -17,7 +17,9 @@ Código de referência:
 |---|---|
 | Filtro (pipeline de detecção) | `backend/detector/analise.py` |
 | Listas de palavras | `backend/detector/dados/` |
+| Pacotes derivados (contagens por fonte e ano) | `backend/detector/derivados.py`, `backend/detector/management/commands/importar_carolina.py`, `backend/detector/management/commands/derivar_corpus.py` |
 | Geração da lista do corpus de exclusão | `backend/detector/management/commands/gerar_lista_corpus.py` |
+| Limiar do corpus de exclusão | `backend/detector/limiar.py` |
 | Carga das listas no banco | `backend/detector/management/commands/importar_lexico.py` |
 | Saída em CSV | `backend/detector/exportacao.py` |
 | Testes automatizados | `backend/detector/tests.py` |
@@ -57,47 +59,104 @@ arquivo separado, para que a origem de cada palavra seja rastreável.
 
 ### 2.2. Corpus de exclusão (filtra ou informa)
 
-- **Textos:** textos jornalísticos de 2007 a 2019 coletados por raspagem nos
-  portais Veja, IstoÉ, Terra, Olhar Digital, G1, R7 e UOL. São 640 arquivos
-  .txt e 168.485.934 palavras. É o corpus de exclusão de Jesus (2026). Os
-  textos não ficam no repositório; só a lista de palavras gerada a partir
-  deles.
-- **Arquivo:** `corpus-exclusao.tsv.gz`, com 704.962 formas distintas. Para
-  cada uma, registra o número de ocorrências e o primeiro ano em que aparece.
-- **Geração:** `python manage.py gerar_lista_corpus <pasta com os .zip>`.
+- **Textos:** textos publicados até 2021, com 1.303.752.140 palavras, de
+  duas origens:
+  - o **Corpus Carolina**, versão 2.0.1 (Crespo *et al.*, 2023), do LaViHD e
+    do C4AI (USP), baixado do Hugging Face
+    (`carolina-c4ai/corpus-carolina`, revisão `v2.0.1`). Entram os
+    documentos datados até 2021: 1.242.061.573 palavras. Cada documento traz
+    a sua licença, registrada no `licencas.tsv` de cada pacote;
+  - matérias dos portais **Veja** (61.392.012 palavras, 2008 a 2021) e
+    **Terra** (298.555 palavras, 2009 a 2021), coletadas no projeto de
+    Jesus (2026). Os termos de uso desses portais permitem a pesquisa com
+    dados derivados, mas não a guarda permanente dos textos: deles ficam só
+    as contagens, e o texto completo é apagado depois de gerados os pacotes.
+
+  Os outros cinco portais do corpus de Jesus (2026) (IstoÉ, Olhar Digital,
+  G1, R7 e UOL) ficaram de fora até haver autorização. O corte em 2021
+  acompanha a cobertura do Carolina; o período de estudo começa em 2022.
+
+  > CRESPO, Maria Clara Ramos Morales *et al.* Carolina: a General Corpus of
+  > Contemporary Brazilian Portuguese with Provenance, Typology and
+  > Versioning Information. arXiv:2303.16098, 2023.
+
+  | Fonte | Palavras |
+  |---|---:|
+  | Carolina: legislativo (LEG) | 540.674.685 |
+  | Carolina: Wikipédia (WIK) | 388.704.515 |
+  | Carolina: conjuntos de dados e outros corpora (DAT) | 194.109.494 |
+  | Carolina: jurídico (JUD) | 103.222.359 |
+  | Carolina: universitário (UNI) | 11.659.869 |
+  | Carolina: redes sociais (SOC) | 3.102.980 |
+  | Carolina: domínio público (PUB) | 587.671 |
+  | Veja | 61.392.012 |
+  | Terra | 298.555 |
+
+- **Ano de cada texto:** no Carolina, a data de publicação registrada na
+  descrição da fonte; sem ela, a data em que o documento foi baixado. Na
+  Veja e no Terra, o ano do arquivo da coleta.
+- **Arquivos:**
+  - `corpus-exclusao.tsv.gz`, com 3.758.734 formas distintas. Para cada uma,
+    registra o número de ocorrências e o primeiro ano em que aparece;
+  - `corpus-exclusao-fontes.tsv`, com o número de palavras de cada fonte e
+    ano. O limiar (abaixo) é calculado a partir do total desse arquivo.
+- **Geração:** os textos não ficam no repositório. Cada fonte vira, por ano,
+  um **pacote derivado** com as contagens de palavras
+  (`backend/detector/derivados.py`):
+  1. `python manage.py importar_carolina` lê os arquivos do Carolina na
+     versão fixada e grava os pacotes de cada taxonomia e ano;
+  2. `python manage.py limpar_corpus` e `python manage.py derivar_corpus
+     VEJA` (e `TERRA`) geram os pacotes dos portais. A limpeza remove as
+     frases repetidas dentro de cada site, mantendo a ocorrência mais antiga;
+  3. `python manage.py gerar_lista_corpus --ate 2021` soma os pacotes até o
+     corte.
   - A tokenização pega sequências de letras do português, com hífen interno
     ("ex-ministro"), e converte para minúsculas.
-  - O ano vem do nome de cada arquivo. Arquivos com ano posterior a 2019 são
-    ignorados (no corpus atual, nenhum).
-- **Uso:**
-  - formas com **3 ou mais** ocorrências entram no filtro;
-  - formas com **1 ou 2** ocorrências não filtram. O candidato aparece com a
+- **Uso:** o limiar é proporcional ao tamanho do córpus, **0,02 ocorrência
+  por milhão de palavras** (uma a cada 50 milhões), arredondado
+  (`MIN_POR_MILHAO`, em `backend/detector/limiar.py`). Com 1,3 bilhão de
+  palavras, o limiar é de **26 ocorrências**:
+  - formas com **26 ou mais** ocorrências entram no filtro (329.876 formas,
+    parte delas também na lista do IME; com ela, o filtro tem 511.262
+    formas);
+  - formas com **1 a 25** ocorrências não filtram. O candidato aparece com a
     indicação "atestada N vezes no corpus de exclusão, desde ANO".
-- **Justificativa do limite:** com o critério estrito (uma ocorrência basta
-  para excluir), 223 dos 609 neologismos validados nos dados do projeto
-  seriam excluídos. Exemplos: *agroboy* (1 ocorrência, Veja 2016) e
-  *bio-internet* (1, Olhar Digital 2019), que Jesus (2026) cita como
-  neologismos. Uma ou duas ocorrências podem ser atestações isoladas de uma
-  palavra que só se difundiu depois.
+- **Justificativa do limite:** uma ocorrência isolada pode ser atestação
+  precoce de uma palavra que só se difundiu depois. Exemplo: *agroboy*, que
+  Jesus (2026) cita como neologismo, tem 4 ocorrências (a primeira na Veja,
+  em 2016). Um limite fixo não serve para córpus de tamanhos diferentes: com
+  as mesmas 3 ocorrências da lista anterior, o córpus atual (7,7 vezes maior
+  e com registros técnicos, legislativos e jurídicos) excluiria 363 dos 609
+  neologismos validados nos dados do projeto. Muitos são termos
+  especializados já em uso antes de 2021 (*hidrofóbico*, *piezômetro*) ou
+  palavras de textos legislativos (*bioeconomia*, *autocuidado*). Pelo
+  critério lexicográfico não são neologismos, mas a sua difusão para o uso
+  geral pode interessar, e por isso aparecem como "atestadas".
 
-  O limite de 3 é um parâmetro (`MIN_OCORRENCIAS_CORPUS`, em
-  `backend/detector/models.py`). Efeito de cada valor nos 609 neologismos:
+  O valor de 0,02 por milhão reproduz o limite da lista anterior (3
+  ocorrências em 168 milhões de palavras) e se ajusta sozinho quando o
+  córpus cresce. Efeito de cada limite nos 609 neologismos (141 deles não
+  ocorrem no córpus):
 
-  | Limite | Neologismos excluídos |
+  | Limite (ocorrências) | Neologismos excluídos |
   |---:|---:|
-  | 1 | 223 |
-  | 2 | 126 |
-  | 3 | 85 |
-  | 5 | 62 |
-  | 10 | 36 |
+  | 1 | 468 |
+  | 3 | 363 |
+  | 10 | 240 |
+  | **26 (0,02 por milhão)** | **157** |
+  | 50 | 90 |
+  | 100 | 49 |
 
-- **Problema conhecido:** parte das páginas antigas foi coletada nos anos
-  2020 junto com as barras laterais ("Mais lidas", notícias relacionadas).
-  Assim, manchetes recentes entraram em arquivos rotulados de 2007 a 2019.
-  Exemplos: menções à covid-19 em 22 arquivos; "adultização" (caso Felca,
-  2025) no arquivo G1 de 2019. O volume é pequeno (56 ocorrências de termos
-  inequivocamente recentes em 168 milhões de palavras), e o limite de 3
-  ocorrências atenua o efeito.
+- **Versão anterior:** até dezembro de 2026, a lista vinha dos textos
+  jornalísticos de 2007 a 2019 dos sete portais do corpus de Jesus (2026),
+  com 168.485.934 palavras e 704.962 formas, e o limite era de 3
+  ocorrências (85 dos 609 neologismos excluídos).
+- **Problema conhecido:** parte das páginas antigas dos portais foi coletada
+  nos anos 2020 junto com as barras laterais ("Mais lidas", notícias
+  relacionadas), e alguns documentos do Carolina têm data imprecisa. Por
+  isso há menções isoladas a termos recentes em anos anteriores: "covid"
+  aparece uma vez na Veja em 2010, 2011 e 2014. O efeito no filtro é nulo,
+  mas o "desde ANO" de algumas palavras atestadas pode ser anterior ao real.
 
 ### 2.3. VOLP (informa, não filtra)
 
@@ -236,8 +295,8 @@ conferir**:
 6. todas as formas sem trema.
 
 O token é **candidato** se nenhuma dessas formas está no filtro (lista do
-IME, palavras com 3 ou mais ocorrências no corpus de exclusão, lista da
-equipe) nem na lista pessoal de quem faz a análise.
+IME, palavras do corpus de exclusão que alcançam o limiar da seção 2.2,
+lista da equipe) nem na lista pessoal de quem faz a análise.
 
 ### 3.7. Agrupamento e informações adicionais
 
@@ -246,8 +305,8 @@ equipe) nem na lista pessoal de quem faz a análise.
   primeira ocorrência, o lema e todas as frases distintas em que aparece.
 - Três informações acompanham o candidato, sem excluí-lo. Cada uma é
   conferida com as formas da seção 3.6:
-  - **atestada no corpus de exclusão:** número de ocorrências (1 ou 2) e
-    primeiro ano;
+  - **atestada no corpus de exclusão:** número de ocorrências (abaixo do
+    limiar) e primeiro ano;
   - **consta no VOLP;**
   - **já no Neoscópio:** a forma ou o lema coincide (sem diferença de
     maiúsculas) com o título de um verbete do banco do projeto.
@@ -271,7 +330,7 @@ por frase distinta de cada candidato, com estas colunas:
 - `ocorrencias` (no texto analisado)
 - `no_neoscopio` (link do verbete)
 - `no_volp` (sim/não)
-- `corpus_exclusao_ocorrencias` (0, 1 ou 2)
+- `corpus_exclusao_ocorrencias` (0 se não atestada; abaixo do limiar)
 - `corpus_exclusao_desde` (primeiro ano)
 - `sentenca` (a palavra aparece entre `< >`)
 
@@ -280,7 +339,8 @@ um apóstrofo inicial, para não serem lidas como fórmula em planilhas.
 
 ### 3.9. Comportamento num texto real
 
-O extrator foi rodado, com as listas reais carregadas no banco, nos
+O extrator foi rodado, com as listas reais carregadas no banco (ainda com
+a lista anterior do corpus de exclusão, de sete portais até 2019), nos
 primeiros 300.000 caracteres de notícias da revista *Veja* de 2023 (período
 de estudo). O texto foi usado só em teste local e não é distribuído.
 
@@ -331,9 +391,12 @@ retirado depois desta avaliação e volta só depois de revisto.
 1. Use o mesmo commit do repositório. As versões das bibliotecas estão
    fixadas em `backend/requirements.txt` e `backend/requirements-modelos.txt`.
 2. Carregue as listas com `python manage.py importar_lexico`.
-3. Para refazer a lista do corpus de exclusão a partir dos textos, rode
-   `python manage.py gerar_lista_corpus <pasta com os .zip>`. Os textos são
-   do projeto de Jesus (2026).
+3. Para refazer a lista do corpus de exclusão, rode
+   `python manage.py importar_carolina` (baixa o Carolina 2.0.1 do Hugging
+   Face, cerca de 3 GB) e `python manage.py gerar_lista_corpus --ate 2021`.
+   Os pacotes da Veja e do Terra vêm de textos do projeto de Jesus (2026),
+   que não podem ser redistribuídos; sem eles, a lista sai só com o
+   Carolina.
 4. Para uma análise idêntica a uma feita no site, também é necessário o
    conteúdo da lista de "não é neologismo" da equipe (`PalavraIgnorada`) na
    data da análise.

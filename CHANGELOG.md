@@ -16,3 +16,9 @@ passar para www.neoscopio.com.br.
 - Publicação automática do Release no GitHub a cada tag `v*`, que o Zenodo
   arquiva com um DOI.
 - Metadados de citação em `CITATION.cff`.
+
+### Alterado
+
+- As fontes (Newsreader e Source Sans 3) passam a ser servidas pelo próprio
+  site, e não mais pelo Google Fonts: o IP dos visitantes deixa de ser
+  enviado ao Google. A política de privacidade foi atualizada.

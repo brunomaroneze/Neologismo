@@ -9,7 +9,7 @@
       <h1 class="destaque__titulo">O brasileiro precisa ser estudado.<br><em>As palavras que ele cria também.</em></h1>
       <p class="destaque__lead">Registre, explore e discuta os neologismos que moldam o português do nosso tempo.</p>
       <div class="botoes">
-        <a class="botao botao--claro" href="{% url 'web:enviar' %}">Enviar uma palavra</a>
+        {% if not site_restrito %}<a class="botao botao--claro" href="{% url 'web:enviar' %}">Enviar uma palavra</a>{% endif %}
         <a class="botao botao--contorno-claro" href="{% url 'web:sobre' %}">Como funciona</a>
       </div>
     </div>
@@ -71,11 +71,11 @@
   {% else %}
     <div class="vazio">
       <p class="vazio__titulo">Nenhum neologismo encontrado</p>
-      <p>{% if tem_filtro %}Tente outra palavra ou remova os filtros.{% else %}A base ainda está vazia. Que tal enviar a primeira palavra?{% endif %}</p>
+      <p>{% if tem_filtro %}Tente outra palavra ou remova os filtros.{% elif site_restrito %}A base ainda está vazia.{% else %}A base ainda está vazia. Que tal enviar a primeira palavra?{% endif %}</p>
       <div class="botoes">
         {% if tem_filtro %}
           <a class="botao botao--secundario" href="{% url 'web:inicio' %}#explorar">Limpar filtros</a>
-        {% else %}
+        {% elif not site_restrito %}
           <a class="botao" href="{% url 'web:enviar' %}">Enviar um neologismo</a>
         {% endif %}
       </div>

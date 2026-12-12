@@ -52,6 +52,20 @@ class ConfiguracaoTests(SimpleTestCase):
         resultado = self._carregar_settings('k8Jd2-' * 12)
         self.assertEqual(resultado.returncode, 0, resultado.stderr)
 
+    def test_lancamento_restrito_ligado_por_padrao(self):
+        """Um .env sem SITE_RESTRITO não pode abrir o site ao público."""
+        ambiente = {k: v for k, v in os.environ.items() if k != 'SITE_RESTRITO'}
+        resultado = subprocess.run(
+            [sys.executable, '-c',
+             'import django; django.setup(); from django.conf import settings; '
+             + 'print(settings.SITE_RESTRITO)'],
+            env={**ambiente, 'DJANGO_SETTINGS_MODULE': 'config.settings', 'DEBUG': 'True',
+                 'SECRET_KEY': 'teste'},
+            cwd=settings.BASE_DIR, capture_output=True, text=True,
+        )
+        self.assertEqual(resultado.returncode, 0, resultado.stderr)
+        self.assertEqual(resultado.stdout.strip(), 'True')
+
 
 @override_settings(VERSAO='1.0.0', COMMIT='abc1234', DOI='')
 class VersaoTests(TestCase):

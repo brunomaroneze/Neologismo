@@ -1,0 +1,13 @@
+{% extends 'web/base.html' %}
+
+{% block titulo %}Em breve — Neoscópio{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block conteudo %}
+<div class="conteiner pagina">
+  <h1 class="titulo-pagina">Em breve</h1>
+  <p class="lead">{{ mensagem }}</p>
+  <p>Enquanto isso, explore os neologismos já publicados e acompanhe o blog do projeto.</p>
+  <p><a href="{% url 'web:inicio' %}">Voltar aos neologismos</a></p>
+</div>
+{% endblock %}

@@ -1,17 +1,14 @@
 from django.conf import settings
 from django.db import models
 
-# A partir de quantas ocorrências no corpus de exclusão (2007-2019) a palavra
-# é excluída. Abaixo disso, o candidato aparece com a indicação de atestação.
-MIN_OCORRENCIAS_CORPUS = 3
-
 
 class PalavraLexico(models.Model):
     """Palavra do corpus de exclusão: o que está aqui não é candidato.
 
     Junta a lista do IME-USP (detector/dados/ime-usp.txt.gz) e as palavras com
-    pelo menos MIN_OCORRENCIAS_CORPUS ocorrências no corpus de exclusão
-    (detector/dados/corpus-exclusao.tsv.gz). Carregada pelo importar_lexico.
+    ocorrências suficientes no corpus de exclusão
+    (detector/dados/corpus-exclusao.tsv.gz; limiar proporcional ao tamanho do
+    córpus, em detector/limiar.py). Carregada pelo importar_lexico.
     """
 
     palavra = models.CharField(max_length=100, unique=True)
@@ -25,11 +22,11 @@ class PalavraLexico(models.Model):
 
 
 class PalavraAtestada(models.Model):
-    """Palavra rara no corpus de exclusão (menos de MIN_OCORRENCIAS_CORPUS).
+    """Palavra rara no corpus de exclusão (abaixo do limiar de detector/limiar.py).
 
-    Não filtra: uma ou duas ocorrências entre 2007 e 2019 podem ser atestações
-    isoladas de um neologismo que só se difundiu depois (ou texto recente que
-    entrou por engano no corpus). O candidato aparece com a indicação
+    Não filtra: poucas ocorrências até 2021 podem ser atestações isoladas de um
+    neologismo que só se difundiu depois, ou de um termo especializado que
+    chegou ao uso geral. O candidato aparece com a indicação
     "atestada N vezes no corpus de exclusão, desde ANO".
     """
 

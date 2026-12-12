@@ -19,3 +19,7 @@ pyproject.toml
 .coverage
 coverage-backend.xml
 htmlcov/
+
+# Córpus local (textos, pacotes derivados, downloads do Carolina): fica fora
+# da imagem. Na VPS, a coleta grava no volume coleta_data.
+neologismo/data/corpus/

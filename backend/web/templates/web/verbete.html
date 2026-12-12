@@ -81,11 +81,11 @@
   </article>
 </div>
 
-<section class="chamada">
+{% if not site_restrito %}<section class="chamada">
   <div class="conteiner chamada__corpo">
     <h2 class="titulo-2">Conhece uma palavra que ainda não está aqui?</h2>
     <p>Envie a palavra. A equipe revisa e publica no banco.</p>
     <a class="botao" href="{% url 'web:enviar' %}">Enviar um neologismo</a>
   </div>
-</section>
+</section>{% endif %}
 {% endblock %}

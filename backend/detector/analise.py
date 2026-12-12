@@ -6,8 +6,8 @@
    perdida ("abrilDa", "calorAngiologista") são separadas na maiúscula
    interna.
 2. Cada palavra é procurada no corpus de exclusão (PalavraLexico: lista do
-   IME-USP + palavras com MIN_OCORRENCIAS_CORPUS ou mais ocorrências nos
-   textos jornalísticos de 2007 a 2019), na forma escrita, no lema, sem
+   IME-USP + palavras com ocorrências suficientes no córpus de exclusão até
+   2021; limiar em limiar.py), na forma escrita, no lema, sem
    pronome enclítico ("fazê-lo" -> "fazer") e na grafia anterior ao Acordo
    Ortográfico ("ideia" -> "idéia").
 3. O que não está lá nem foi marcado como "não é neologismo" é candidato. A
