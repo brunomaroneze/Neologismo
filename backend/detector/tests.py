@@ -807,6 +807,14 @@ class CorpusLimpoTests(SimpleTestCase):
         self.assertEqual((pasta / '2021' / 'licencas.tsv').read_text(encoding='utf-8'),
                          'cc-by-nc\t1\n')
 
+        # Segunda execução: retoma pelo parcial, sem reler o .xml.gz.
+        arquivo.unlink()
+        saida = StringIO()
+        call_command('importar_carolina', arquivos=[str(arquivo)], download=str(self.pasta),
+                     destino=str(destino), stdout=saida)
+        self.assertIn('já processado', saida.getvalue())
+        self.assertEqual(dict(ler_palavras(pasta / '2021')), {'jabuti': 1, 'de': 1, 'novo': 1})
+
     def test_expressoes_novas_e_em_alta(self):
         saida = self.pasta / 'expressoes.tsv'
         self._rodar('expressoes_recentes', ate=2019, minimo=2, min_sites=1, razao=1.4,

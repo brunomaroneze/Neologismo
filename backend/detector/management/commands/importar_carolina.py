@@ -19,12 +19,15 @@ coocorrências podem ser recalculados relendo os arquivos.
 import collections
 import gzip
 import json
+import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
+from detector.corpus import TOKEN
 from detector.derivados import DERIVADOS, Derivador
 
 REPOSITORIO = 'carolina-c4ai/corpus-carolina'
@@ -46,16 +49,46 @@ def baixar_json(url):
         return json.load(resposta)
 
 
-def baixar_arquivo(url, destino, tamanho):
+def baixar_arquivo(url, destino, tamanho, tentativas=6, dormir=time.sleep):
     if destino.exists() and destino.stat().st_size == tamanho:
         return
     destino.parent.mkdir(parents=True, exist_ok=True)
     parcial = destino.with_suffix('.parcial')
     pedido = urllib.request.Request(url, headers={'User-Agent': AGENTE})
-    with urllib.request.urlopen(pedido, timeout=300) as resposta, open(parcial, 'wb') as f:
-        while bloco := resposta.read(1 << 20):
-            f.write(bloco)
-    parcial.replace(destino)
+    for tentativa in range(tentativas):
+        try:
+            with urllib.request.urlopen(pedido, timeout=300) as resposta, \
+                    open(parcial, 'wb') as f:
+                while bloco := resposta.read(1 << 20):
+                    f.write(bloco)
+            parcial.replace(destino)
+            return
+        except (OSError, urllib.error.URLError):
+            if tentativa == tentativas - 1:
+                raise
+            dormir(30 * 2 ** tentativa)
+
+
+def gravar_parcial(caminho, contagens, licencas):
+    """Contagens de um arquivo do Carolina, para retomar sem reprocessar."""
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    temporario = caminho.with_suffix('.tmp')
+    with gzip.open(temporario, 'wt', encoding='utf-8', newline='\n') as f:
+        for (fonte, ano), contagem in contagens.items():
+            for forma, n in contagem.items():
+                f.write(f'P\t{fonte}\t{ano}\t{forma}\t{n}\n')
+        for (fonte, ano), contagem in licencas.items():
+            for licenca, n in contagem.items():
+                f.write(f'L\t{fonte}\t{ano}\t{licenca}\t{n}\n')
+    temporario.replace(caminho)
+
+
+def ler_parcial(caminho, contagens, licencas):
+    with gzip.open(caminho, 'rt', encoding='utf-8') as f:
+        for linha in f:
+            tipo, fonte, ano, chave, n = linha.rstrip('\n').split('\t')
+            destino = contagens if tipo == 'P' else licencas
+            destino[(fonte, int(ano))][chave] += int(n)
 
 
 def nome_da_fonte(caminho):
@@ -129,34 +162,50 @@ class Command(BaseCommand):
             if not tarefas:
                 raise CommandError('Nenhum arquivo do Carolina para processar.')
 
-        derivadores = {}
+        parciais = Path(download) / 'parciais'
+        contagens = collections.defaultdict(collections.Counter)
         licencas = collections.defaultdict(collections.Counter)
         for n, (local, url, tamanho) in enumerate(tarefas, 1):
+            parcial = parciais / (local.name + '.tsv.gz')
+            if parcial.exists():
+                ler_parcial(parcial, contagens, licencas)
+                self.stdout.write(f'[{n}/{len(tarefas)}] {local.name}: já processado')
+                continue
             if url:
                 baixar_arquivo(url, local, tamanho)
             fonte = nome_da_fonte(local.relative_to(download)) if url else nome_da_fonte(
                 Path('corpus', 'arquivo', local.name))
+            deste = collections.defaultdict(collections.Counter)
+            licencas_deste = collections.defaultdict(collections.Counter)
             docs = 0
             for ano, licenca, paragrafos in documentos(local):
-                chave = (fonte, ano)
-                if chave not in derivadores:
-                    derivadores[chave] = Derivador(fonte, ano, set(), licenca='Carolina ' + versao,
-                                                   partes={'palavras'})
+                contagem = deste[(fonte, ano)]
                 for paragrafo in paragrafos:
-                    derivadores[chave].adicionar(paragrafo)
-                licencas[chave][licenca] += 1
+                    contagem.update(t.lower() for t in TOKEN.findall(paragrafo)
+                                    if len(t) <= 100)
+                licencas_deste[(fonte, ano)][licenca] += 1
                 docs += 1
-            self.stdout.write(f'[{n}/{len(tarefas)}] {local.name}: {docs} documentos ({fonte})')
+            gravar_parcial(parcial, deste, licencas_deste)
+            for chave, contagem in deste.items():
+                contagens[chave].update(contagem)
+            for chave, contagem in licencas_deste.items():
+                licencas[chave].update(contagem)
+            self.stdout.write(f'[{n}/{len(tarefas)}] {local.name}: {docs} documentos ({fonte})',
+                              ending='\n')
+            self.stdout.flush()
             if url and apagar_download:
                 local.unlink()
 
-        for (fonte, ano), derivador in sorted(derivadores.items()):
+        for (fonte, ano), contagem in sorted(contagens.items()):
+            derivador = Derivador(fonte, ano, set(), licenca='Carolina ' + versao,
+                                  partes={'palavras'})
+            derivador.palavras = contagem
             derivador.gravar(Path(destino))
             with open(Path(destino) / fonte / str(ano) / 'licencas.tsv', 'w', encoding='utf-8',
                       newline='\n') as f:
                 for licenca, docs in licencas[(fonte, ano)].most_common():
                     f.write(f'{licenca}\t{docs}\n')
-        total = sum(sum(d.palavras.values()) for d in derivadores.values())
+        total = sum(sum(c.values()) for c in contagens.values())
         self.stdout.write(self.style.SUCCESS(
-            f'{len(derivadores)} pacotes, {total} palavras -> {destino}'
+            f'{len(contagens)} pacotes, {total} palavras -> {destino}'
         ))
