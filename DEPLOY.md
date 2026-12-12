@@ -222,9 +222,13 @@ planilha CSV está pronta. O método completo está em
 [docs/metodo-extrator.md](docs/metodo-extrator.md).
 
 - **Listas** (em `backend/detector/dados/`, carregadas pelo `entrypoint.sh`
-  com `importar_lexico --se-vazio`, alguns minutos na primeira vez e ≈10–20 s de
-  conferência nos starts seguintes; uma tabela só é recarregada quando o
-  número de palavras não bate com os arquivos):
+  com `importar_lexico --se-vazio` **em segundo plano**, para o site subir
+  sem esperar: alguns minutos na primeira vez e ≈10–20 s de conferência nos
+  starts seguintes; uma tabela só é recarregada quando o número de palavras
+  não bate com os arquivos, e a troca é feita numa transação, então o
+  extrator usa a lista antiga até a nova estar completa. Numa instalação
+  nova, o extrator só fica confiável quando o log mostrar "palavras do
+  corpus de exclusão: N carregadas"):
   - `ime-usp.txt.gz`: "Lista de todas as palavras do português brasileiro"
     (IME-USP, derivada do br.ispell, CC BY 4.0). **Filtra.**
   - `corpus-exclusao.tsv.gz`: formas, ocorrências e primeiro ano no corpus
