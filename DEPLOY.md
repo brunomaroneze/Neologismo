@@ -221,17 +221,22 @@ planilha CSV está pronta. O método completo está em
 [docs/metodo-extrator.md](docs/metodo-extrator.md).
 
 - **Listas** (em `backend/detector/dados/`, carregadas pelo `entrypoint.sh`
-  com `importar_lexico --se-vazio`, ≈30 s na primeira vez e ≈10 s de
+  com `importar_lexico --se-vazio`, alguns minutos na primeira vez e ≈10–20 s de
   conferência nos starts seguintes; uma tabela só é recarregada quando o
   número de palavras não bate com os arquivos):
   - `ime-usp.txt.gz`: "Lista de todas as palavras do português brasileiro"
     (IME-USP, derivada do br.ispell, CC BY 4.0). **Filtra.**
   - `corpus-exclusao.tsv.gz`: formas, ocorrências e primeiro ano no corpus
-    de exclusão de Jesus (2026), textos jornalísticos de 2007 a 2019.
-    Com 3 ou mais ocorrências (`MIN_OCORRENCIAS_CORPUS`), **filtra**; com 1
-    ou 2, só **informa** ("atestada N vezes no corpus de exclusão, desde
-    ANO"). Gerado por `python manage.py gerar_lista_corpus` (depois do
-    `limpar_corpus`); os textos do corpus não ficam no repositório.
+    de exclusão (Corpus Carolina 2.0.1 + Veja + Terra, até 2021; ≈1,3
+    bilhão de palavras, 3,76 milhões de formas). A partir de 0,02 ocorrência
+    por milhão de palavras (hoje, 26 ocorrências; `detector/limiar.py`),
+    **filtra**; abaixo disso, só **informa** ("atestada N vezes no corpus de
+    exclusão, desde ANO"). O total de palavras vem do
+    `corpus-exclusao-fontes.tsv`, ao lado. Gerado por
+    `python manage.py gerar_lista_corpus` a partir dos pacotes derivados
+    (`importar_carolina`, `derivar_corpus`); os textos não ficam no
+    repositório. São ≈3,4 milhões de palavras raras: a carga lê o arquivo em
+    fluxo e grava em lotes.
   - `volp.txt.gz`: VOLP da ABL (coleta de 1º/11/2026). Só **informa**.
     **Não fica no repositório** (os dados são da ABL), então a imagem sai
     sem ele e o `importar_lexico` deixa a tabela do VOLP como está. Para

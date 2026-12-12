@@ -72,7 +72,7 @@
                 {% if c.registrado %}
                   <a class="situacao situacao--aprovado" href="{% url 'web:verbete' c.registrado.pk %}">Já está no Neoscópio</a>
                 {% endif %}
-                {% if c.atestacao %}<span class="situacao situacao--pendente" title="Ocorrências entre 2007 e 2019 no corpus de exclusão; abaixo de {{ min_ocorrencias }}, a palavra continua como candidata">Atestada {{ c.atestacao.ocorrencias }} vez{{ c.atestacao.ocorrencias|pluralize:"es" }} no corpus de exclusão{% if c.atestacao.primeiro_ano %}, desde {{ c.atestacao.primeiro_ano }}{% endif %}</span>{% endif %}
+                {% if c.atestacao %}<span class="situacao situacao--pendente" title="Ocorrências até 2021 no corpus de exclusão; abaixo de {{ min_ocorrencias }}, a palavra continua como candidata">Atestada {{ c.atestacao.ocorrencias }} vez{{ c.atestacao.ocorrencias|pluralize:"es" }} no corpus de exclusão{% if c.atestacao.primeiro_ano %}, desde {{ c.atestacao.primeiro_ano }}{% endif %}</span>{% endif %}
                 {% if c.no_volp %}<span class="situacao situacao--pendente" title="A palavra consta no Vocabulário Ortográfico da Língua Portuguesa, da ABL">Consta no VOLP</span>{% endif %}
               </div>
               <p class="item__meta">
@@ -115,13 +115,13 @@
       <li><strong>Corpus de exclusão.</strong> Cada palavra é procurada na forma escrita, no lema, sem pronome enclítico e na grafia anterior ao Acordo Ortográfico em duas fontes:
         <ul>
           <li>a <a href="https://users.ime.usp.br/~pf/dicios/" rel="noopener">Lista de todas as palavras do português brasileiro</a>, de Paulo Feofiloff (IME-USP), preparada a partir do dicionário br.ispell de Ricardo Ueda Karpischek, sob a licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" rel="noopener">CC BY 4.0</a>;</li>
-          <li>as palavras que ocorrem {{ min_ocorrencias }} vezes ou mais no corpus de exclusão de textos jornalísticos de 2007 a 2019 (portais Veja, IstoÉ, Terra, Olhar Digital, G1, R7 e UOL; cerca de 168 milhões de palavras), descrito em JESUS, Ana Maria Ribeiro de. Neologismos formados por composição neoclássica: padrões, morfologia e crítica cultural. <em>Domínios de Lingu@gem</em>, v. 19, e019050, 2026. DOI: <a href="https://doi.org/10.14393/DLv19a2025-50" rel="noopener">10.14393/DLv19a2025-50</a>.</li>
+          <li>as palavras que ocorrem {{ min_ocorrencias }} vezes ou mais (0,02 ocorrência por milhão de palavras) no corpus de exclusão de textos publicados até 2021, com cerca de 1,3 bilhão de palavras: o <a href="https://sites.usp.br/corpuscarolina/" rel="noopener">Corpus Carolina</a> (versão 2.0.1), de textos jornalísticos, legislativos, jurídicos, acadêmicos, da Wikipédia e de outras fontes abertas, descrito em CRESPO, Maria Clara Ramos Morales <em>et al.</em> Carolina: a General Corpus of Contemporary Brazilian Portuguese with Provenance, Typology and Versioning Information. arXiv:<a href="https://arxiv.org/abs/2303.16098" rel="noopener">2303.16098</a>, 2023; e matérias dos portais Veja e Terra de 2008 a 2021, cujos termos de uso permitem a pesquisa com dados derivados (o Neoscópio guarda só as contagens de palavras, não os textos).</li>
         </ul>
       </li>
       <li><strong>Descartes.</strong> Também ficam de fora as palavras que a equipe do Neoscópio marcou como "não é neologismo" ao validar resultados, e as que você mesmo descartou.</li>
       <li><strong>Informações, sem exclusão.</strong> Três indicações acompanham os candidatos, mas não os retiram da lista:
         <ul>
-          <li><em>Atestada N vezes no corpus de exclusão, desde ANO</em>: a palavra ocorre, mas menos de {{ min_ocorrencias }} vezes, no corpus de 2007 a 2019. Pode ser uma atestação isolada de um neologismo que só se difundiu depois.</li>
+          <li><em>Atestada N vezes no corpus de exclusão, desde ANO</em>: a palavra ocorre, mas menos de {{ min_ocorrencias }} vezes, nos textos até 2021. Pode ser uma atestação isolada de um neologismo que só se difundiu depois, ou um termo especializado que chegou ao uso geral.</li>
           <li><em>Consta no VOLP</em>: a palavra está no <a href="https://www.academia.org.br/nossa-lingua/busca-no-vocabulario" rel="noopener">Vocabulário Ortográfico da Língua Portuguesa</a> da Academia Brasileira de Letras (dados coletados em 1º de novembro de 2026). A ABL vem incorporando neologismos recentes ao VOLP, por isso ele não exclui.</li>
           <li><em>Já está no Neoscópio</em>: a palavra já tem verbete no banco do projeto.</li>
         </ul>

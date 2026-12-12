@@ -594,6 +594,11 @@ class ImportarLexicoTests(TestCase):
         with gzip.open(self.pasta / 'corpus-exclusao.tsv.gz', 'wt', encoding='utf-8') as f:
             f.write('palavra\tocorrencias\tprimeiro_ano\n'
                     'casa\t900\t2007\nbolsonarismo\t40\t2018\nagroboy\t1\t2016\naerococa\t2\t2019\n')
+        # 150 milhões de palavras: limiar de 3 ocorrências (0,02 por milhão).
+        (self.pasta / 'corpus-exclusao-fontes.tsv').write_text(
+            'fonte\tano\tpalavras\nVEJA\t2015\t100000000\nTERRA\t2016\t50000000\n',
+            encoding='utf-8',
+        )
 
     def _importar(self, *args):
         from io import StringIO
@@ -612,6 +617,27 @@ class ImportarLexicoTests(TestCase):
         atestadas = {a.palavra: (a.ocorrencias, a.primeiro_ano) for a in PalavraAtestada.objects.all()}
         self.assertEqual(atestadas, {'agroboy': (1, 2016), 'aerococa': (2, 2019)})
         self.assertEqual(list(PalavraVolp.objects.values_list('palavra', flat=True)), ['deepfake'])
+
+    def test_limiar_proporcional_ao_tamanho_do_corpus(self):
+        from detector.limiar import minimo_do_corpus, minimo_ocorrencias
+
+        self.assertEqual(minimo_do_corpus(self.pasta), 3)
+        self.assertEqual(minimo_ocorrencias(168_485_934), 3)
+        self.assertEqual(minimo_ocorrencias(1_303_752_140), 26)
+        self.assertEqual(minimo_ocorrencias(1_000), 1)
+
+    def test_soma_as_formas_com_e_sem_trema(self):
+        import gzip
+
+        with gzip.open(self.pasta / 'corpus-exclusao.tsv.gz', 'wt', encoding='utf-8') as f:
+            f.write('palavra\tocorrencias\tprimeiro_ano\n'
+                    'sagüi\t2\t2010\nsagui\t1\t2019\nagroboy\t1\t2016\n')
+        self._importar()
+
+        self.assertTrue(PalavraLexico.objects.filter(palavra='sagui').exists())
+        self.assertEqual(PalavraAtestada.objects.get(palavra='agroboy').ocorrencias, 1)
+        self.assertFalse(PalavraAtestada.objects.filter(palavra='sagui').exists())
+        self.assertEqual(PalavraAtestada.objects.get(palavra='sagüi').primeiro_ano, 2010)
 
     def test_se_vazio_recarrega_quando_a_lista_muda(self):
         PalavraLexico.objects.create(palavra='palavra-do-lexico-antigo')

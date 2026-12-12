@@ -234,7 +234,7 @@ Só usuários com conta o utilizam.
    adjetivos e verbos são considerados; nomes próprios são descartados.
 2. Cada palavra é procurada num **corpus de exclusão**: uma lista de
    palavras do português (lista do IME-USP) e palavras frequentes em textos
-   jornalísticos de 2007 a 2019.
+   publicados até 2021 (Corpus Carolina e matérias dos portais Veja e Terra).
 3. O que não aparece no corpus de exclusão é apresentado como **candidato**,
    com informações complementares: se a palavra já está no Neoscópio, se
    consta no Vocabulário Ortográfico (VOLP) da Academia Brasileira de Letras
