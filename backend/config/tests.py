@@ -58,7 +58,7 @@ class ConfiguracaoTests(SimpleTestCase):
         resultado = subprocess.run(
             [sys.executable, '-c',
              'import django; django.setup(); from django.conf import settings; '
-             'print(settings.SITE_RESTRITO)'],
+             + 'print(settings.SITE_RESTRITO)'],
             env={**ambiente, 'DJANGO_SETTINGS_MODULE': 'config.settings', 'DEBUG': 'True',
                  'SECRET_KEY': 'teste'},
             cwd=settings.BASE_DIR, capture_output=True, text=True,

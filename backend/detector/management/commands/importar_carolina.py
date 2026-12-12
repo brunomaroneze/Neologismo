@@ -61,6 +61,7 @@ def baixar_json(url, tentativas=12, dormir=time.sleep):
             if tentativa == tentativas - 1:
                 raise
             dormir(espera(erro, tentativa))
+    raise ValueError('tentativas precisa ser pelo menos 1')
 
 
 def baixar_arquivo(url, destino, tamanho, tentativas=12, dormir=time.sleep):
@@ -81,6 +82,7 @@ def baixar_arquivo(url, destino, tamanho, tentativas=12, dormir=time.sleep):
             if tentativa == tentativas - 1:
                 raise
             dormir(espera(erro, tentativa))
+    raise ValueError('tentativas precisa ser pelo menos 1')
 
 
 def gravar_parcial(caminho, contagens, licencas):

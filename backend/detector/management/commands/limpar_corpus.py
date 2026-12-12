@@ -28,6 +28,7 @@ O ano de cada arquivo é o último ano (20xx) que aparece no caminho: em
 
 import collections
 import hashlib
+import itertools
 import re
 import unicodedata
 from pathlib import Path
@@ -64,6 +65,8 @@ def normalizar(linha):
         try:
             linha = linha.encode('cp1252').decode('utf-8')
         except UnicodeError:
+            # Não era mojibake (a linha mistura acentos certos e errados):
+            # fica como está.
             pass
     linha = unicodedata.normalize('NFC', linha)
     linha = INVISIVEIS.sub('', linha)
@@ -159,26 +162,22 @@ class Command(BaseCommand):
         for site, arquivos in sorted(sites.items()):
             dedup = Deduplicador()
             por_ano = collections.defaultdict(lambda: [0, 0, 0])
-            saida = ano_aberto = None
             (destino / site).mkdir(exist_ok=True)
-            for ano, caminho in arquivos:
-                if ano != ano_aberto:
-                    if saida:
-                        saida.close()
-                    saida = open(destino / site / f'{ano}.txt', 'w', encoding='utf-8', newline='\n')
-                    ano_aberto = ano
+            # Os arquivos vêm em ordem de ano: um arquivo de saída por ano.
+            for ano, do_ano in itertools.groupby(arquivos, key=lambda item: item[0]):
                 contagem = por_ano[ano]
-                contagem[0] += 1
-                with open(caminho, encoding='utf-8', errors='replace') as f:
-                    linhas = list(f)
-                contagem[1] += sum(len(linha.split()) for linha in linhas)
-                for paragrafo in paragrafos(linhas):
-                    limpo = dedup.filtrar(paragrafo)
-                    if limpo:
-                        saida.write(limpo + '\n')
-                        contagem[2] += len(limpo.split())
-            if saida:
-                saida.close()
+                arquivo_ano = destino / site / f'{ano}.txt'
+                with open(arquivo_ano, 'w', encoding='utf-8', newline='\n') as saida:
+                    for _ano, caminho in do_ano:
+                        contagem[0] += 1
+                        with open(caminho, encoding='utf-8', errors='replace') as f:
+                            linhas = list(f)
+                        contagem[1] += sum(len(linha.split()) for linha in linhas)
+                        for paragrafo in paragrafos(linhas):
+                            limpo = dedup.filtrar(paragrafo)
+                            if limpo:
+                                saida.write(limpo + '\n')
+                                contagem[2] += len(limpo.split())
 
             antes = sum(c[1] for c in por_ano.values())
             depois = sum(c[2] for c in por_ano.values())

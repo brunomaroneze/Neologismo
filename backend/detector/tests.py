@@ -1017,7 +1017,7 @@ class ColetaTests(SimpleTestCase):
         self.assertEqual(ExtratorTexto.extrair(self.TEXTO)[1:], [
             'Próximos passos',
             'O texto segue para o Senado, que deve votar a proposta em uma semana de esforço '
-            'concentrado com os líderes dos partidos.',
+            + 'concentrado com os líderes dos partidos.',
         ])
 
     def test_coleta_pagina_grava_por_mes_e_nao_repete(self):
