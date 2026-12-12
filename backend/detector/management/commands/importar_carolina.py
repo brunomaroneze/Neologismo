@@ -36,6 +36,7 @@ ARQUIVO = 'https://huggingface.co/datasets/{repo}/resolve/{versao}/{caminho}'
 DOWNLOAD = DERIVADOS.parent / 'carolina'
 NS = '{http://www.tei-c.org/ns/1.0}'
 AGENTE = 'neoscopio-pesquisa (corpus linguistico academico)'
+PAUSA = 2  # segundos entre downloads
 TAXONOMIAS = {
     'datasets_and_other_corpora': 'DAT', 'judicial_branch': 'JUD',
     'legislative_branch': 'LEG', 'public_domain_works': 'PUB', 'social_media': 'SOC',
@@ -43,13 +44,26 @@ TAXONOMIAS = {
 }
 
 
-def baixar_json(url):
+def espera(erro, tentativa):
+    """Segundos até a próxima tentativa: o Retry-After do servidor, se houver."""
+    if isinstance(erro, urllib.error.HTTPError) and erro.headers.get('Retry-After', '').isdigit():
+        return int(erro.headers['Retry-After']) + 5
+    return min(30 * 2 ** tentativa, 1800)
+
+
+def baixar_json(url, tentativas=12, dormir=time.sleep):
     pedido = urllib.request.Request(url, headers={'User-Agent': AGENTE})
-    with urllib.request.urlopen(pedido, timeout=120) as resposta:
-        return json.load(resposta)
+    for tentativa in range(tentativas):
+        try:
+            with urllib.request.urlopen(pedido, timeout=120) as resposta:
+                return json.load(resposta)
+        except (OSError, urllib.error.URLError) as erro:
+            if tentativa == tentativas - 1:
+                raise
+            dormir(espera(erro, tentativa))
 
 
-def baixar_arquivo(url, destino, tamanho, tentativas=6, dormir=time.sleep):
+def baixar_arquivo(url, destino, tamanho, tentativas=12, dormir=time.sleep):
     if destino.exists() and destino.stat().st_size == tamanho:
         return
     destino.parent.mkdir(parents=True, exist_ok=True)
@@ -63,10 +77,10 @@ def baixar_arquivo(url, destino, tamanho, tentativas=6, dormir=time.sleep):
                     f.write(bloco)
             parcial.replace(destino)
             return
-        except (OSError, urllib.error.URLError):
+        except (OSError, urllib.error.URLError) as erro:
             if tentativa == tentativas - 1:
                 raise
-            dormir(30 * 2 ** tentativa)
+            dormir(espera(erro, tentativa))
 
 
 def gravar_parcial(caminho, contagens, licencas):
@@ -149,7 +163,14 @@ class Command(BaseCommand):
         if arquivos:
             tarefas = [(Path(a), None, None) for a in arquivos]
         else:
-            lista = baixar_json(API.format(repo=REPOSITORIO, versao=versao))
+            # A lista fica guardada: a API do Hugging Face limita os pedidos.
+            cache = Path(download) / f'lista-{versao}.json'
+            if cache.exists():
+                lista = json.loads(cache.read_text(encoding='utf-8'))
+            else:
+                lista = baixar_json(API.format(repo=REPOSITORIO, versao=versao))
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text(json.dumps(lista), encoding='utf-8')
             tarefas = []
             for item in lista:
                 caminho = item['path']
@@ -172,6 +193,8 @@ class Command(BaseCommand):
                 self.stdout.write(f'[{n}/{len(tarefas)}] {local.name}: já processado')
                 continue
             if url:
+                if not (local.exists() and local.stat().st_size == tamanho):
+                    time.sleep(PAUSA)
                 baixar_arquivo(url, local, tamanho)
             fonte = nome_da_fonte(local.relative_to(download)) if url else nome_da_fonte(
                 Path('corpus', 'arquivo', local.name))
