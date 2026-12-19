@@ -245,6 +245,7 @@ class ExtratorTests(TestCase):
         self.assertContains(resposta, 'Como o extrator funciona')
         self.assertContains(resposta, 'CC BY 4.0')
         self.assertContains(resposta, '10.14393/DLv19a2025-50')
+        self.assertContains(resposta, 'arXiv:<a href="https://arxiv.org/abs/2303.16098"')
 
         resposta = self.client.post(reverse('web:extrator'), {'texto': TEXTO})
         self.assertRedirects(resposta, f"{reverse('account_login')}?next={reverse('web:extrator')}",
@@ -594,6 +595,11 @@ class ImportarLexicoTests(TestCase):
         with gzip.open(self.pasta / 'corpus-exclusao.tsv.gz', 'wt', encoding='utf-8') as f:
             f.write('palavra\tocorrencias\tprimeiro_ano\n'
                     'casa\t900\t2007\nbolsonarismo\t40\t2018\nagroboy\t1\t2016\naerococa\t2\t2019\n')
+        # 150 milhões de palavras: limiar de 3 ocorrências (0,02 por milhão).
+        (self.pasta / 'corpus-exclusao-fontes.tsv').write_text(
+            'fonte\tano\tpalavras\nVEJA\t2015\t100000000\nTERRA\t2016\t50000000\n',
+            encoding='utf-8',
+        )
 
     def _importar(self, *args):
         from io import StringIO
@@ -613,6 +619,27 @@ class ImportarLexicoTests(TestCase):
         self.assertEqual(atestadas, {'agroboy': (1, 2016), 'aerococa': (2, 2019)})
         self.assertEqual(list(PalavraVolp.objects.values_list('palavra', flat=True)), ['deepfake'])
 
+    def test_limiar_proporcional_ao_tamanho_do_corpus(self):
+        from detector.limiar import minimo_do_corpus, minimo_ocorrencias
+
+        self.assertEqual(minimo_do_corpus(self.pasta), 3)
+        self.assertEqual(minimo_ocorrencias(168_485_934), 3)
+        self.assertEqual(minimo_ocorrencias(1_303_752_140), 26)
+        self.assertEqual(minimo_ocorrencias(1_000), 1)
+
+    def test_soma_as_formas_com_e_sem_trema(self):
+        import gzip
+
+        with gzip.open(self.pasta / 'corpus-exclusao.tsv.gz', 'wt', encoding='utf-8') as f:
+            f.write('palavra\tocorrencias\tprimeiro_ano\n'
+                    'sagüi\t2\t2010\nsagui\t1\t2019\nagroboy\t1\t2016\n')
+        self._importar()
+
+        self.assertTrue(PalavraLexico.objects.filter(palavra='sagui').exists())
+        self.assertEqual(PalavraAtestada.objects.get(palavra='agroboy').ocorrencias, 1)
+        self.assertFalse(PalavraAtestada.objects.filter(palavra='sagui').exists())
+        self.assertEqual(PalavraAtestada.objects.get(palavra='sagüi').primeiro_ano, 2010)
+
     def test_se_vazio_recarrega_quando_a_lista_muda(self):
         PalavraLexico.objects.create(palavra='palavra-do-lexico-antigo')
 
@@ -631,6 +658,209 @@ class ImportarLexicoTests(TestCase):
 
         self.assertTrue(PalavraLexico.objects.filter(palavra='bolsonarismo').exists())
         self.assertEqual(list(PalavraVolp.objects.values_list('palavra', flat=True)), ['criptoativo'])
+
+
+class LimparCorpusTests(SimpleTestCase):
+    """Limpeza do córpus local, com uma árvore EXC/NEO mínima."""
+
+    def test_ano_e_site_vem_do_caminho(self):
+        from .management.commands.limpar_corpus import ano_do_caminho, nome_do_site
+
+        self.assertEqual(ano_do_caminho('NEO/ISTOE_N/news-DEZEMBRO-2023/1900-27_12_2023.txt'), 2023)
+        self.assertEqual(ano_do_caminho('EXC/Veja_E/news-2014.txt'), 2014)
+        self.assertIsNone(ano_do_caminho('EXC/lixo_extrator.txt'))
+        self.assertEqual(nome_do_site('IstoE_E'), 'ISTOE')
+        self.assertEqual(nome_do_site('ISTOE_N'), 'ISTOE')
+
+    def test_normaliza_acentos_e_espacos(self):
+        from .management.commands.limpar_corpus import normalizar
+
+        self.assertEqual(normalizar('Bras­ília e  São Paulo '), 'Brasília e São Paulo')
+        self.assertEqual(normalizar('notÃ­cia de cafÃ©'), 'notícia de café')
+
+    def test_junta_linhas_recuadas(self):
+        from .management.commands.limpar_corpus import paragrafos
+
+        linhas = ['Os brasileiros estão mais otimistas com\n', '        relação ao emprego.\n',
+                  '\n', 'Outro parágrafo.\n', '  Recuado, mas depois de ponto.\n']
+        self.assertEqual(list(paragrafos(linhas)), [
+            'Os brasileiros estão mais otimistas com relação ao emprego.',
+            'Outro parágrafo.',
+            'Recuado, mas depois de ponto.',
+        ])
+
+    def test_comando_remove_frases_repetidas_e_separa_por_ano(self):
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(pasta, ignore_errors=True))
+        origem, destino = pasta / 'Portugues', pasta / 'limpo'
+        (origem / 'EXC' / 'G1_E').mkdir(parents=True)
+        (origem / 'NEO' / 'G1_N' / '2021').mkdir(parents=True)
+        (origem / 'EXC' / 'G1_E' / '2019.txt').write_text(
+            'O governo anunciou a medida ontem. Sim.\n', encoding='utf-8')
+        (origem / 'NEO' / 'G1_N' / '2021' / 'jan-2021.txt').write_text(
+            'O GOVERNO ANUNCIOU A MEDIDA ONTEM! Sim. A live bombou na internet.\n',
+            encoding='utf-8')
+        (origem / 'EXC' / 'lixo_extrator.txt').write_text('stellantis\n', encoding='utf-8')
+
+        call_command('limpar_corpus', origem=str(origem), destino=str(destino), stdout=StringIO())
+
+        self.assertEqual((destino / 'G1' / '2019.txt').read_text(encoding='utf-8'),
+                         'O governo anunciou a medida ontem. Sim.\n')
+        # A frase repetida sai (mesmo em caixa alta); a frase curta fica.
+        self.assertEqual((destino / 'G1' / '2021.txt').read_text(encoding='utf-8'),
+                         'Sim. A live bombou na internet.\n')
+        relatorio = (destino / 'relatorio.tsv').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(relatorio[1:], ['G1\t2019\t1\t7\t7', 'G1\t2021\t1\t12\t6'])
+
+
+class CorpusLimpoTests(SimpleTestCase):
+    """Lista de palavras e expressões a partir de um córpus limpo mínimo."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.pasta, ignore_errors=True))
+        self.limpo = self.pasta / 'limpo'
+        textos = {
+            ('G1', 2018): 'O fim de semana foi tranquilo. A inteligência artificial avança.\n',
+            ('G1', 2019): 'Outro fim de semana chuvoso.\n',
+            ('G1', 2021): 'O home office cresceu. Mais home office, disse ele.\n',
+            ('VEJA', 2022): 'Empresas adotam home office e inteligência artificial.\n'
+                            'A Inteligência Artificial Generativa chegou.\n',
+            ('VEJA', 2023): 'Home office de vez. Fim de semana com inteligência artificial.\n',
+        }
+        for (site, ano), texto in textos.items():
+            (self.limpo / site).mkdir(parents=True, exist_ok=True)
+            (self.limpo / site / f'{ano}.txt').write_text(texto, encoding='utf-8')
+
+    def _rodar(self, comando, **opcoes):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command(comando, origem=str(self.limpo), stdout=StringIO(), **opcoes)
+
+    def test_trechos_e_ngramas(self):
+        from .corpus import ngramas, trechos
+
+        self.assertEqual(list(trechos('O home office, em 2021, cresceu.')),
+                         [['O', 'home', 'office'], ['em'], ['cresceu']])
+        formas = ['o', 'fim', 'de', 'semana', 'de', 'trabalho', 'remoto']
+        achados = [' '.join(formas[i:j]) for i, j in ngramas(formas)]
+        self.assertEqual(achados, ['fim de semana', 'semana de trabalho', 'trabalho remoto'])
+
+    def test_pacotes_e_lista_so_ate_o_corte(self):
+        import gzip
+        import json
+
+        import numpy as np
+
+        derivados = self.pasta / 'derivados'
+        for fonte in ('G1', 'VEJA'):
+            self._rodar_em('derivar_corpus', self.limpo, fonte=fonte, destino=str(derivados))
+
+        pacote = derivados / 'G1' / '2021'
+        meta = json.loads((pacote / 'meta.json').read_text(encoding='utf-8'))
+        self.assertEqual((meta['fonte'], meta['ano'], meta['palavras']), ('G1', 2021, 9))
+        with gzip.open(pacote / 'ngramas.tsv.gz', 'rt', encoding='utf-8') as f:
+            ngramas = {c[0]: c[1:] for c in (linha.rstrip('\n').split('\t') for linha in f)}
+        self.assertEqual(ngramas['home office'], ['2', '2', '0'])
+        # Contexto só de forma minúscula fora do dicionário (aqui, vazio: tudo é candidato).
+        with gzip.open(pacote / 'contextos.tsv.gz', 'rt', encoding='utf-8') as f:
+            contextos = dict(linha.rstrip('\n').split('\t') for linha in f)
+        self.assertIn('office', contextos)
+        self.assertNotIn('ele', contextos)  # menos de 4 letras
+        cooc = np.load(pacote / 'coocorrencias.npz')
+        self.assertEqual(len(cooc['vocab']), 0)  # nenhuma forma com 10+ ocorrências
+
+        saida = self.pasta / 'lista.tsv.gz'
+        self._rodar_em('gerar_lista_corpus', derivados, ate=2019, saida=str(saida))
+        with gzip.open(saida, 'rt', encoding='utf-8') as f:
+            linhas = dict(linha.rstrip('\n').split('\t', 1) for linha in f)
+        self.assertEqual(linhas['semana'], '2\t2018')
+        self.assertEqual(linhas['outro'], '1\t2019')
+        self.assertNotIn('office', linhas)
+        fontes = (self.pasta / 'lista-fontes.tsv').read_text(encoding='utf-8').splitlines()
+        self.assertEqual(fontes, ['fonte\tano\tpalavras', 'G1\t2018\t10', 'G1\t2019\t5'])
+
+    def _rodar_em(self, comando, origem, **opcoes):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        posicionais = [opcoes.pop('fonte')] if 'fonte' in opcoes else []
+        call_command(comando, *posicionais, origem=str(origem), stdout=StringIO(), **opcoes)
+
+    def test_carolina_por_ano_de_publicacao(self):
+        import gzip
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from .derivados import ler_palavras
+
+        def doc(data, licenca, texto):
+            return f"""<TEI><teiHeader><fileDesc><publicationStmt>
+              <date type="Download">2021-05-23</date></publicationStmt>
+              <sourceDesc><biblFull><fileDesc><publicationStmt>{data}
+              <availability><license target="{licenca}">x</license></availability>
+              </publicationStmt></fileDesc></biblFull></sourceDesc></fileDesc></teiHeader>
+              <text><body><p>{texto}</p></body></text></TEI>"""
+
+        xml = ('<teiCorpus xmlns="http://www.tei-c.org/ns/1.0"><teiHeader/>'
+               + doc('<date>2017-10-31</date>', 'cc-by', 'O jabuti ganhou o prêmio.')
+               + doc('', 'cc-by-nc', 'Jabuti de novo.')
+               + '</teiCorpus>')
+        arquivo = self.pasta / 'UNIa.xml.gz'
+        with gzip.open(arquivo, 'wt', encoding='utf-8') as f:
+            f.write(xml)
+
+        destino = self.pasta / 'derivados'
+        call_command('importar_carolina', arquivos=[str(arquivo)], download=str(self.pasta),
+                     destino=str(destino), stdout=StringIO())
+
+        pasta = destino / 'CAROLINA_ARQ_BR'
+        self.assertEqual(dict(ler_palavras(pasta / '2017'))['jabuti'], 1)
+        # Sem data de publicação: vale o ano do download.
+        self.assertEqual(dict(ler_palavras(pasta / '2021')), {'jabuti': 1, 'de': 1, 'novo': 1})
+        self.assertEqual((pasta / '2021' / 'licencas.tsv').read_text(encoding='utf-8'),
+                         'cc-by-nc\t1\n')
+
+        # Segunda execução: retoma pelo parcial, sem reler o .xml.gz.
+        arquivo.unlink()
+        saida = StringIO()
+        call_command('importar_carolina', arquivos=[str(arquivo)], download=str(self.pasta),
+                     destino=str(destino), stdout=saida)
+        self.assertIn('já processado', saida.getvalue())
+        self.assertEqual(dict(ler_palavras(pasta / '2021')), {'jabuti': 1, 'de': 1, 'novo': 1})
+
+    def test_expressoes_novas_e_em_alta(self):
+        saida = self.pasta / 'expressoes.tsv'
+        self._rodar('expressoes_recentes', ate=2019, minimo=2, min_sites=1, razao=1.4,
+                    partes=2, saida=str(saida))
+
+        linhas = saida.read_text(encoding='utf-8').splitlines()
+        cabecalho = linhas[0].split('\t')
+        dados = {c[0]: dict(zip(cabecalho, c, strict=True))
+                 for c in (linha.split('\t') for linha in linhas[1:])}
+        self.assertEqual(dados['home office']['situacao'], 'nova')
+        self.assertEqual(dados['home office']['ocorr_estudo'], '4')
+        self.assertEqual(dados['home office']['sites_estudo'], '2')
+        self.assertEqual(dados['home office']['anos'], '2021:2 2022:1 2023:1')
+        self.assertEqual(dados['inteligência artificial']['situacao'], 'em alta')
+        self.assertEqual(dados['inteligência artificial']['primeiro_ano'], '2018')
+        # Uma das três ocorrências no estudo é "Inteligência Artificial".
+        self.assertEqual(dados['inteligência artificial']['prop_maiusculas'], '0.33')
+        # "fim de semana" tem a mesma frequência antes e depois: não cresceu.
+        self.assertNotIn('fim de semana', dados)
 
 
 class ExtratorApiTests(APITestCase):
@@ -717,3 +947,132 @@ class ExtratorApiTests(APITestCase):
 class LimparTextoTests(SimpleTestCase):
     def test_tira_nulos_e_espacos_das_pontas(self):
         self.assertEqual(limpar_texto('  meu\x00 texto \n'), 'meu texto')
+
+
+class MudancaSemanticaTests(SimpleTestCase):
+    def test_palavra_que_muda_de_vizinhanca_vem_primeiro(self):
+        import random
+        import tempfile
+        from io import StringIO
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(pasta, ignore_errors=True))
+        grupos = {
+            'pesca': 'peixe barco anzol pescador lago isca canoa vara margem cardume'.split(),
+            'internet': 'internet computador dados site senha servidor link usuário wifi email'.split(),
+            'cozinha': 'panela fogão receita tempero forno colher prato sal açúcar massa'.split(),
+        }
+        sorteio = random.Random(0)
+
+        def texto(rede_com):
+            frases = []
+            for _ in range(600):
+                grupo = sorteio.choice(list(grupos))
+                palavras = sorteio.sample(grupos[grupo], 5)
+                if grupo == rede_com:
+                    palavras.insert(2, 'rede')
+                frases.append(' '.join(palavras) + '.')
+            return '\n'.join(frases) + '\n'
+
+        for ano, rede_com in ((2018, 'pesca'), (2022, 'internet')):
+            (pasta / 'limpo' / 'G1').mkdir(parents=True, exist_ok=True)
+            (pasta / 'limpo' / 'G1' / f'{ano}.txt').write_text(texto(rede_com), encoding='utf-8')
+
+        saida = pasta / 'mudanca.tsv'
+        call_command('mudanca_semantica', origem=str(pasta / 'limpo'), ate=2019, min_freq=1,
+                     dim=8, vizinhos_k=5, janela=2, saida=str(saida), stdout=StringIO())
+
+        linhas = saida.read_text(encoding='utf-8').splitlines()
+        self.assertEqual(linhas[1].split('\t')[0], 'rede')
+
+
+class ColetaTests(SimpleTestCase):
+    """Coletor de WordPress com a API simulada."""
+
+    TEXTO = ('<p>A Câmara aprovou o <strong>projeto</strong> de lei que regula as big techs '
+             'no país, segundo o relator, que não quis comentar os detalhes da votação.</p>'
+             '<figure><figcaption>Legenda da foto</figcaption></figure>'
+             '<script>var x = 1;</script><h2>Próximos passos</h2>'
+             '<p>O texto segue para o Senado, que deve votar a proposta em uma semana '
+             'de esforço concentrado com os líderes dos partidos.</p>')
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        self.pasta = Path(tempfile.mkdtemp())
+        self.addCleanup(lambda: __import__('shutil').rmtree(self.pasta, ignore_errors=True))
+
+    def _post(self, id_, data):
+        return {'id': id_, 'date': data, 'link': f'https://exemplo.org/{id_}',
+                'title': {'rendered': 'Big techs &#8211; projeto'},
+                'content': {'rendered': self.TEXTO}}
+
+    def test_extrai_paragrafos_sem_legenda_nem_script(self):
+        from .coleta import ExtratorTexto
+
+        self.assertEqual(ExtratorTexto.extrair(self.TEXTO)[1:], [
+            'Próximos passos',
+            'O texto segue para o Senado, que deve votar a proposta em uma semana de esforço '
+            + 'concentrado com os líderes dos partidos.',
+        ])
+
+    def test_coleta_pagina_grava_por_mes_e_nao_repete(self):
+        import datetime
+        import json
+
+        from .coleta import Arquivo, coletar_wordpress
+
+        paginas = {1: [self._post(1, '2022-01-05T10:00:00'), self._post(2, '2022-02-01T09:00:00')],
+                   2: [self._post(2, '2022-02-01T09:00:00'), self._post(3, '2022-02-03T08:00:00')]}
+        pedidos = []
+
+        def pedir(url):
+            pedidos.append(url)
+            pagina = int(url.rsplit('page=', 1)[1])
+            return paginas[pagina], {'X-WP-TotalPages': '2'}
+
+        config = {'base': 'https://exemplo.org', 'pausa': 0}
+        arquivo = Arquivo('TESTE', self.pasta)
+        novas = coletar_wordpress('TESTE', config, arquivo, datetime.date(2022, 1, 1),
+                                  pedir=pedir, dormir=lambda s: None, log=lambda m: None)
+
+        self.assertEqual(novas, 3)
+        self.assertIn('after=2022-01-01T00%3A00%3A00', pedidos[0])
+        self.assertEqual(sorted(p.name for p in (self.pasta / 'TESTE').iterdir()),
+                         ['2022-01.jsonl', '2022-02.jsonl'])
+        materia = json.loads((self.pasta / 'TESTE' / '2022-01.jsonl').read_text(encoding='utf-8'))
+        self.assertEqual(materia['titulo'], 'Big techs – projeto')
+        # Recarregado do disco, o arquivo sabe onde parou e não repete.
+        de_novo = Arquivo('TESTE', self.pasta)
+        self.assertEqual(de_novo.ultima_data, '2022-02-03T08:00:00')
+        self.assertFalse(de_novo.gravar({'id': 'TESTE-1', 'data': '2022-01-05T10:00:00'}))
+
+    def test_coleta_para_limpo(self):
+        import json
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        (self.pasta / 'coleta' / 'TESTE').mkdir(parents=True)
+        materias = [
+            {'id': 'a', 'data': '2022-03-01T00:00:00', 'titulo': 'Big techs no Congresso',
+             'texto': 'O projeto regula as big techs no país.\nOutro parágrafo da matéria.'},
+            {'id': 'b', 'data': '2023-01-10T00:00:00', 'titulo': 'Votação adiada',
+             'texto': 'O projeto regula as big techs no país. Ficou para fevereiro.'},
+        ]
+        with open(self.pasta / 'coleta' / 'TESTE' / '2022-03.jsonl', 'w', encoding='utf-8') as f:
+            f.write('\n'.join(json.dumps(m, ensure_ascii=False) for m in materias) + '\n')
+
+        call_command('coleta_para_limpo', origem=str(self.pasta / 'coleta'),
+                     destino=str(self.pasta / 'limpo'), stdout=StringIO())
+
+        limpo = self.pasta / 'limpo' / 'TESTE'
+        self.assertEqual((limpo / '2022.txt').read_text(encoding='utf-8'),
+                         'Big techs no Congresso\nO projeto regula as big techs no país.\n'
+                         'Outro parágrafo da matéria.\n')
+        self.assertEqual((limpo / '2023.txt').read_text(encoding='utf-8'),
+                         'Votação adiada\nFicou para fevereiro.\n')

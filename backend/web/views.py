@@ -337,11 +337,21 @@ def sobre(request):
 
 @require_GET
 def privacidade(request):
+    # No lançamento restrito (config/restrito.py) não há cadastro: vale um
+    # aviso curto, e a política completa volta quando o site abrir.
+    if settings.SITE_RESTRITO:
+        return render(request, 'web/aviso_privacidade.html', {
+            'contato': settings.CONTATO_EMAIL, 'sentry': bool(settings.SENTRY_DSN),
+        })
     return render(request, 'web/privacidade.html', {'contato': settings.CONTATO_EMAIL})
 
 
 @require_GET
 def termos(request):
+    # Sem cadastro nem envios, não há termos a aceitar: a licença CC BY, no
+    # rodapé e no aviso de privacidade, cobre o uso do conteúdo.
+    if settings.SITE_RESTRITO:
+        raise Http404
     return render(request, 'web/termos.html', {'contato': settings.CONTATO_EMAIL})
 
 
@@ -400,7 +410,7 @@ def sitemap(request):
                 reverse(nome)
                 for nome in (
                     'web:inicio', 'web:sobre', 'web:equipe', 'web:referencias', 'blog:lista',
-                    'web:privacidade', 'web:termos',
+                    'web:privacidade', *(() if settings.SITE_RESTRITO else ('web:termos',)),
                 )
             ],
             'verbetes': verbetes,

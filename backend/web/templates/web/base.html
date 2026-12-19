@@ -8,9 +8,10 @@
   {% block meta %}{% endblock %}
   <link rel="icon" href="{% static 'web/frasco.svg' %}" type="image/svg+xml">
   <link rel="apple-touch-icon" href="{% static 'web/frasco.svg' %}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Source+Sans+3:wght@400;600;700&display=swap">
+  {# Fontes servidas pelo próprio site (sem Google Fonts), ver web/fontes/fontes.css. #}
+  <link rel="preload" href="{% static 'web/fontes/newsreader-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'web/fontes/source-sans-3-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'web/fontes/fontes.css' %}">
   <link rel="stylesheet" href="{% static 'web/neoscopio.css' %}">
   <script src="{% static 'web/neoscopio.js' %}" defer></script>
 </head>
@@ -44,25 +45,31 @@
         <nav aria-label="Navegação principal">
           <ul class="navegacao__links">
             <li><a href="{% url 'web:inicio' %}" {% if nome == 'inicio' %}aria-current="page"{% endif %}>Explorar</a></li>
+            {% if not site_restrito %}
             <li><a href="{% url 'web:enviar' %}" {% if nome == 'enviar' %}aria-current="page"{% endif %}>Enviar</a></li>
             <li><a href="{% url 'web:extrator' %}" {% if '/extrator' in request.path %}aria-current="page"{% endif %}>Extrator</a></li>
+            {% endif %}
             <li><a href="{% url 'blog:lista' %}" {% if request.resolver_match.app_name == 'blog' and 'admin-painel' not in request.path %}aria-current="page"{% endif %}>Blog</a></li>
             <li><a href="{% url 'web:sobre' %}" {% if nome == 'sobre' %}aria-current="page"{% endif %}>Sobre</a></li>
             <li><a href="{% url 'web:equipe' %}" {% if nome == 'equipe' %}aria-current="page"{% endif %}>Equipe</a></li>
             <li><a href="{% url 'web:referencias' %}" {% if nome == 'referencias' %}aria-current="page"{% endif %}>Indicações de leitura</a></li>
-            {% if user.is_authenticated %}<li><a href="{% url 'web:meus_envios' %}" {% if nome == 'meus_envios' %}aria-current="page"{% endif %}>Minhas palavras</a></li>{% endif %}
+            {% if user.is_authenticated and not site_restrito %}<li><a href="{% url 'web:meus_envios' %}" {% if nome == 'meus_envios' %}aria-current="page"{% endif %}>Minhas palavras</a></li>{% endif %}
             {% if user.is_staff %}<li><a href="{% url 'web:moderacao' %}" {% if 'admin-painel' in request.path %}aria-current="page"{% endif %}>Painel</a></li>{% endif %}
           </ul>
         </nav>
 
         <div class="sessao">
           {% if user.is_authenticated %}
+            {% if site_restrito %}
+            <span class="sessao__ola">Olá, <strong>{{ user.username }}</strong></span>
+            {% else %}
             <a class="sessao__ola" href="{% url 'web:perfil' %}" title="Meu perfil">Olá, <strong>{{ user.username }}</strong></a>
+            {% endif %}
             <form method="post" action="{% url 'account_logout' %}">
               {% csrf_token %}
               <button class="botao-barra" type="submit">Sair</button>
             </form>
-          {% else %}
+          {% elif not site_restrito %}
             <a class="botao-barra" href="{% url 'account_login' %}">Entrar</a>
             <a class="botao-barra botao-barra--cheio" href="{% url 'account_signup' %}">Cadastrar-se</a>
           {% endif %}
@@ -103,8 +110,10 @@
         <h2>Explorar</h2>
         <ul>
           <li><a href="{% url 'web:inicio' %}">Todos os neologismos</a></li>
+          {% if not site_restrito %}
           <li><a href="{% url 'web:enviar' %}">Enviar um neologismo</a></li>
           <li><a href="{% url 'web:extrator' %}">Extrator de neologismos</a></li>
+          {% endif %}
         </ul>
       </nav>
       <nav aria-label="O projeto">
@@ -114,13 +123,18 @@
           <li><a href="{% url 'blog:lista' %}">Blog</a></li>
           <li><a href="{% url 'web:equipe' %}">Equipe</a></li>
           <li><a href="{% url 'web:referencias' %}">Indicações de leitura</a></li>
+          {% if lancamento_restrito %}
+          <li><a href="{% url 'web:privacidade' %}">Aviso de privacidade</a></li>
+          {% else %}
           <li><a href="{% url 'web:privacidade' %}">Política de Privacidade</a></li>
           <li><a href="{% url 'web:termos' %}">Termos de Uso</a></li>
+          {% endif %}
         </ul>
       </nav>
     </div>
     <div class="rodape__base">
       <div class="conteiner">
+        <p>Textos e verbetes sob a licença <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" rel="noopener license">CC BY 4.0</a>, salvo indicação em contrário.</p>
         <p>© {% now "Y" %} Neoscópio — projeto de iniciação científica. Universidade Federal do Espírito Santo (UFES) · Av. Fernando Ferrari, 514 – Goiabeiras, Vitória – ES, 29075-910. Universidade Federal da Grande Dourados (UFGD) · Dourados – MS.</p>
         <p>
           {% if versao.oficial %}Versão {{ versao.numero }}{% else %}Versão de desenvolvimento{% if versao.numero != 'dev' %} ({{ versao.numero }}{% if versao.commit %} · {{ versao.commit }}{% endif %}){% endif %}{% endif %}{% if versao.doi %} · DOI: <a href="https://doi.org/{{ versao.doi }}" target="_blank" rel="noopener">{{ versao.doi }}</a>{% endif %}

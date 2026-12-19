@@ -138,7 +138,15 @@ MIDDLEWARE = [
     'allauth.account.middleware.AccountMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'config.restrito.LancamentoRestritoMiddleware',
 ]
+
+# Lançamento restrito (config/restrito.py): enquanto o tratamento de dados
+# pessoais não é aprovado, cadastro, extrator, envio, perfil, curtidas e
+# comentários ficam só para a equipe. Ligado por padrão, para um .env
+# esquecido não abrir o site; desligue com SITE_RESTRITO=False.
+SITE_RESTRITO = env_bool('SITE_RESTRITO', True)
+TEST_RUNNER = 'config.testes.ExecutorDeTestes'
 
 if not DEBUG:
     # WhiteNoise serve os estáticos do Django (admin e Swagger) sob gunicorn,
@@ -160,6 +168,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'config.context_processors.versao',
+                'config.restrito.contexto',
             ],
         },
     },
@@ -467,6 +476,8 @@ AUTHENTICATION_BACKENDS = [
     'allauth.account.auth_backends.AuthenticationBackend',
 ]
 
+ACCOUNT_ADAPTER = 'usuario.adaptadores.ContaAdapter'
+SOCIALACCOUNT_ADAPTER = 'usuario.adaptadores.ContaSocialAdapter'
 ACCOUNT_LOGIN_METHODS = {'username', 'email'}
 ACCOUNT_SIGNUP_FIELDS = ['username*', 'email*', 'password1*', 'password2*']
 ACCOUNT_USERNAME_MIN_LENGTH = 3

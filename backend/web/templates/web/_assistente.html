@@ -24,9 +24,11 @@ num <template> abaixo. Sem JavaScript, a bolinha não aparece.
     <div class="assistente__perguntas" role="group" aria-label="Perguntas">
       <button type="button" data-pergunta="neologismo">O que é um neologismo?</button>
       <button type="button" data-pergunta="neoscopio">O que é o Neoscópio?</button>
+      {% if not site_restrito %}
       <button type="button" data-pergunta="enviar">Como envio um neologismo?</button>
       <button type="button" data-pergunta="aprovacao">Como funciona a aprovação?</button>
       <button type="button" data-pergunta="rejeicao">Por que um envio é rejeitado?</button>
+      {% endif %}
       <button type="button" data-pergunta="pesquisar">Como pesquiso os neologismos?</button>
       <button type="button" data-pergunta="conta">Preciso de conta?</button>
       <button type="button" data-pergunta="equipe">Quem faz o Neoscópio?</button>
@@ -46,9 +48,10 @@ num <template> abaixo. Sem JavaScript, a bolinha não aparece.
 
   <template data-resposta="neoscopio">
     <p>O Neoscópio é um Banco de Neologismos do português brasileiro, criado como projeto de iniciação científica da UFES com a UFGD.</p>
-    <p>Qualquer pessoa pode sugerir uma palavra; a equipe revisa antes de publicar. <a href="{% url 'web:sobre' %}">Saiba mais sobre o projeto</a>.</p>
+    <p>{% if site_restrito %}Os neologismos são registrados e revisados pela equipe do projeto.{% else %}Qualquer pessoa pode sugerir uma palavra; a equipe revisa antes de publicar.{% endif %} <a href="{% url 'web:sobre' %}">Saiba mais sobre o projeto</a>.</p>
   </template>
 
+  {% if not site_restrito %}
   <template data-resposta="enviar">
     <p>É assim:</p>
     <ol>
@@ -76,6 +79,8 @@ num <template> abaixo. Sem JavaScript, a bolinha não aparece.
     <p>Você pode enviar de novo com as informações completas.</p>
   </template>
 
+  {% endif %}
+
   <template data-resposta="pesquisar">
     <p>Na <a href="{% url 'web:inicio' %}">página inicial</a> você busca pela palavra e filtra por tema (como internetês, anglicismo e gíria), classe gramatical ou letra inicial.</p>
     <p>Clique num card para ver a definição completa, os exemplos e as fontes.</p>
@@ -83,7 +88,11 @@ num <template> abaixo. Sem JavaScript, a bolinha não aparece.
 
   <template data-resposta="conta">
     <p>Para <strong>ler e pesquisar</strong>, não precisa.</p>
+    {% if site_restrito %}
+    <p>Por enquanto, não há cadastro aberto ao público: o envio de neologismos, as curtidas e os comentários estão disponíveis só para a equipe do projeto.</p>
+    {% else %}
     <p>Para <strong>enviar</strong> neologismos e <strong>curtir</strong>, sim: <a href="{% url 'account_signup' %}">crie sua conta</a> e confirme o e-mail.</p>
+    {% endif %}
   </template>
 
   <template data-resposta="equipe">

@@ -3,7 +3,7 @@
 FORA DE USO: o extrator não chama este módulo desde que o classificador foi
 avaliado (acurácia de 0,84 contra 0,83 de sempre sugerir "composição
 neoclássica"; F1 macro de 0,39). Fica no repositório para ser revisto, com
-dados de treino mais equilibrados, antes de voltar (docs/pendencias-extrator.md).
+dados de treino mais equilibrados, antes de voltar (docs/metodo-extrator.md, seção 4).
 
 Mesma abordagem do neologism_detector (RandomForest sobre características
 explícitas da palavra + n-gramas de letras), com duas diferenças:

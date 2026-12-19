@@ -3,7 +3,11 @@
 {% block head_title %}Entrar{% endblock head_title %}
 {% block content %}
   <h1 class="titulo-1">Entrar</h1>
+  {% if site_restrito %}
+  <p class="lead">Acesso da equipe do projeto.</p>
+  {% else %}
   <p class="lead">Com a conta você envia e curte neologismos.</p>
+  {% endif %}
 
   {% get_providers as provedores %}
   {% if provedores %}
@@ -23,5 +27,5 @@
     {% endslot %}
   {% endelement %}
 
-  <p class="painel-conta__rodape">Não tem conta? <a href="{{ signup_url }}">Cadastre-se</a></p>
+  {% if not site_restrito %}<p class="painel-conta__rodape">Não tem conta? <a href="{{ signup_url }}">Cadastre-se</a></p>{% endif %}
 {% endblock content %}

@@ -40,7 +40,7 @@
   </section>
 </div>
 
-<section class="chamada">
+{% if not site_restrito %}<section class="chamada">
   <div class="conteiner chamada__corpo">
     <h2 class="titulo-2">Faça parte deste registro</h2>
     <p>Conhece uma palavra nova que ainda não está aqui? Envie, e a equipe revisa antes de publicar.</p>
@@ -49,5 +49,5 @@
       <a class="botao botao--secundario" href="{% url 'web:inicio' %}">Explorar neologismos</a>
     </div>
   </div>
-</section>
+</section>{% endif %}
 {% endblock %}

@@ -23,8 +23,8 @@ from django.views.decorators.http import require_GET, require_POST
 from detector.analise import MAX_CARACTERES, MAX_CARACTERES_ARQUIVO, analisar, limpar_texto
 from detector.exportacao import gerar_csv, gerar_csv_fichas
 from detector.fila import DIAS_GUARDADA, MAX_NA_FILA_POR_USUARIO
+from detector.limiar import minimo_do_corpus
 from detector.models import (
-    MIN_OCORRENCIAS_CORPUS,
     AnaliseArquivo,
     FichaPessoal,
     PalavraDescartada,
@@ -59,7 +59,7 @@ def extrator(request):
         if request.method == 'POST':
             return redirect(f"{reverse('account_login')}?next={reverse('web:extrator')}")
         return render(request, 'web/extrator/analisar.html', {
-            'precisa_entrar': True, 'min_ocorrencias': MIN_OCORRENCIAS_CORPUS,
+            'precisa_entrar': True, 'min_ocorrencias': minimo_do_corpus(),
         })
 
     if request.method == 'POST':
@@ -92,7 +92,7 @@ def extrator(request):
         'resultado': resultado,
         'max_caracteres': MAX_CARACTERES,
         'max_caracteres_arquivo': MAX_CARACTERES_ARQUIVO,
-        'min_ocorrencias': MIN_OCORRENCIAS_CORPUS,
+        'min_ocorrencias': minimo_do_corpus(),
     })
 
 

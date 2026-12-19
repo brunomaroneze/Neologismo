@@ -35,3 +35,5 @@ TAREFAS.md
 # --- Dados de terceiros que não redistribuímos ---
 # VOLP da ABL: gerado pelo extratorvolp.py (branch VOLP); veja DEPLOY.md.
 backend/detector/dados/volp.txt.gz
+# Córpus EXC e NEO (textos jornalísticos) e códigos de coleta; ficam só locais.
+backend/neologismo/data/corpus/

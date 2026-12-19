@@ -25,3 +25,7 @@ services:
   worker:
     image: "${IMAGEM_BACKEND:?defina IMAGEM_BACKEND, ex. ghcr.io/dono/repo-backend:sha-abc123}"
     pull_policy: always
+
+  coletor:
+    image: "${IMAGEM_BACKEND:?defina IMAGEM_BACKEND, ex. ghcr.io/dono/repo-backend:sha-abc123}"
+    pull_policy: always

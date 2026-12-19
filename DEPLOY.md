@@ -61,6 +61,7 @@ openssl rand -base64 32
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | Credenciais do banco |
 | `SECURE_HSTS_SECONDS` | Comece em `3600`. Veja a nota sobre HSTS abaixo |
 | `GUNICORN_WORKERS` | Regra prática: `(2 × núcleos) + 1` |
+| `SITE_RESTRITO` | `True` (padrão): lançamento restrito. O público vê só os verbetes, o blog e as páginas informativas. Cadastro, extrator, envio, perfil, curtidas e comentários ficam só para a equipe (contas `is_staff`, criadas pelos administradores), que entra por `/conta/login/`. Só passe para `False` depois da aprovação do tratamento de dados pessoais (LGPD) |
 
 O compose de produção **falha na hora** se `DOMINIO`, `EMAIL_ACME`,
 `SECRET_KEY` ou as credenciais do banco estiverem vazias — é de propósito,
@@ -218,21 +219,29 @@ cola um texto (até 20 mil caracteres) e vê as palavras que não estão no
 corpus de exclusão, com classe gramatical e frase de contexto, ou envia um
 arquivo `.txt` (até 300 mil caracteres) e recebe por e-mail o aviso de que a
 planilha CSV está pronta. O método completo está em
-[docs/metodo-extrator.md](docs/metodo-extrator.md); as pendências, em
-[docs/pendencias-extrator.md](docs/pendencias-extrator.md).
+[docs/metodo-extrator.md](docs/metodo-extrator.md).
 
 - **Listas** (em `backend/detector/dados/`, carregadas pelo `entrypoint.sh`
-  com `importar_lexico --se-vazio`, ≈30 s na primeira vez e ≈10 s de
-  conferência nos starts seguintes; uma tabela só é recarregada quando o
-  número de palavras não bate com os arquivos):
+  com `importar_lexico --se-vazio` **em segundo plano**, para o site subir
+  sem esperar: alguns minutos na primeira vez e ≈10–20 s de conferência nos
+  starts seguintes; uma tabela só é recarregada quando o número de palavras
+  não bate com os arquivos, e a troca é feita numa transação, então o
+  extrator usa a lista antiga até a nova estar completa. Numa instalação
+  nova, o extrator só fica confiável quando o log mostrar "palavras do
+  corpus de exclusão: N carregadas"):
   - `ime-usp.txt.gz`: "Lista de todas as palavras do português brasileiro"
     (IME-USP, derivada do br.ispell, CC BY 4.0). **Filtra.**
   - `corpus-exclusao.tsv.gz`: formas, ocorrências e primeiro ano no corpus
-    de exclusão de Jesus (2026), textos jornalísticos de 2007 a 2019.
-    Com 3 ou mais ocorrências (`MIN_OCORRENCIAS_CORPUS`), **filtra**; com 1
-    ou 2, só **informa** ("atestada N vezes no corpus de exclusão, desde
-    ANO"). Gerado por `python manage.py gerar_lista_corpus <pasta dos zips>`;
-    os textos do corpus não ficam no repositório.
+    de exclusão (Corpus Carolina 2.0.1 + Veja + Terra, até 2021; ≈1,3
+    bilhão de palavras, 3,76 milhões de formas). A partir de 0,02 ocorrência
+    por milhão de palavras (hoje, 26 ocorrências; `detector/limiar.py`),
+    **filtra**; abaixo disso, só **informa** ("atestada N vezes no corpus de
+    exclusão, desde ANO"). O total de palavras vem do
+    `corpus-exclusao-fontes.tsv`, ao lado. Gerado por
+    `python manage.py gerar_lista_corpus` a partir dos pacotes derivados
+    (`importar_carolina`, `derivar_corpus`); os textos não ficam no
+    repositório. São ≈3,4 milhões de palavras raras: a carga lê o arquivo em
+    fluxo e grava em lotes.
   - `volp.txt.gz`: VOLP da ABL (coleta de 1º/11/2026). Só **informa**.
     **Não fica no repositório** (os dados são da ABL), então a imagem sai
     sem ele e o `importar_lexico` deixa a tabela do VOLP como está. Para
@@ -265,6 +274,18 @@ planilha CSV está pronta. O método completo está em
   apagado assim que processado; a planilha fica 30 dias. Sem o worker os
   arquivos ficam na fila, sem erro. Em desenvolvimento, processe a fila com
   `docker compose exec backend python manage.py processar_analises --uma-vez`.
+- **Coleta do córpus:** o serviço `coletor` roda
+  `python manage.py coletar --continuo`, que a cada 6 horas busca as matérias
+  novas das fontes autorizadas (`detector/coleta.py`; hoje Agência Pública e
+  Jornal da USP, pela API do WordPress, a partir de 2022) e as grava no
+  volume `coleta_data`, em JSONL por fonte e mês. Na primeira subida ele
+  baixa os anos desde 2022, com 2 s de pausa entre pedidos. Para processar o
+  córpus fora da VPS, copie o volume e converta:
+
+  ```bash
+  docker compose -f docker-compose.prod.yml cp coletor:/coleta ./coleta
+  python manage.py coleta_para_limpo --origem ./coleta
+  ```
 
 ## 6. Monitoramento de erros (Sentry)
 
