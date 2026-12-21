@@ -15,10 +15,14 @@ passar para www.neoscopio.com.br.
 - Versão e DOI no rodapé do site e no `/api/health/`.
 - Publicação automática do Release no GitHub a cada tag `v*`, que o Zenodo
   arquiva com um DOI.
-- Metadados de citação em `CITATION.cff`.
+- Metadados de citação em `CITATION.cff`, com afiliação dos autores.
+- Licenças: código sob a AGPL-3.0 (arquivo `LICENSE`), textos e verbetes sob
+  a CC BY 4.0. O rodapé passa a indicar as duas e a trazer o link para o
+  código-fonte.
 
 ### Alterado
 
 - As fontes (Newsreader e Source Sans 3) passam a ser servidas pelo próprio
   site, e não mais pelo Google Fonts: o IP dos visitantes deixa de ser
   enviado ao Google. A política de privacidade foi atualizada.
+- Equipe: funções atualizadas e instituição de cada integrante.

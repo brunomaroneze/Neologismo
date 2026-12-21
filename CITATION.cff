@@ -6,46 +6,29 @@ message: Se usar o Neoscópio em um trabalho, cite-o com os metadados abaixo.
 type: software
 title: "Neoscópio: banco de neologismos do português brasileiro"
 abstract: >-
-  Banco colaborativo de neologismos do português brasileiro. Qualquer pessoa
-  envia uma palavra; a equipe modera; o que é aprovado entra no banco público.
-  Projeto de iniciação científica da Universidade Federal do Espírito Santo
-  (UFES) e da Universidade Federal da Grande Dourados (UFGD).
-# Autoria: integrantes atuais listados em backend/web/data/equipe.json.
+  Site e banco de neologismos do português brasileiro. Os verbetes, elaborados
+  e revisados pela equipe do projeto, ficam abertos à consulta pública. O
+  código inclui também um extrator de candidatos a neologismo, por enquanto de
+  uso da equipe. Projeto da Universidade Federal do Espírito Santo (UFES) e da
+  Universidade Federal da Grande Dourados (UFGD). Código sob a licença
+  AGPL-3.0; textos e verbetes sob a licença CC BY 4.0.
+# Autoria: os dois coordenadores do projeto. Os demais integrantes aparecem
+# na página Equipe do site (backend/web/data/equipe.json).
 authors:
   - given-names: Ana Maria Ribeiro
     name-particle: de
     family-names: Jesus
+    affiliation: Universidade Federal do Espírito Santo
+    orcid: https://orcid.org/0000-0001-5479-5564
   - given-names: Bruno Oliveira
     family-names: Maroneze
-  - given-names: Ana Leticia Salazar
-    family-names: Ribeiro
-  - given-names: Augusto Vinicius Alves
-    name-particle: de
-    family-names: Sá
-  - given-names: Gabriela Garcia
-    family-names: Tavares
-  - given-names: Julia Damascena
-    family-names: Magnavita
-  - given-names: Julia de Carvalho Lyra
-    family-names: Ribeiro
-  - given-names: João Victor Candido
-    family-names: Ifran
-  - given-names: Larissa Duarte Santos
-    family-names: Pinto
-  - given-names: Marcus Lourical Neves
-    family-names: Filho
-  - given-names: Matheus Lima
-    family-names: Jardim
-  - given-names: Romulo Ferreira
-    name-particle: dos
-    family-names: Santos
-  - given-names: Vinicius Willian
-    family-names: Ramires
-  - given-names: Vitor Hugo Lozano
-    family-names: Dauzacker
+    affiliation: Universidade Federal da Grande Dourados
+    orcid: https://orcid.org/0000-0002-2821-9448
 repository-code: https://github.com/brunomaroneze/Neologismo
 url: https://www.neoscopio.com.br
-# license: definir antes da 1.0 (o repositório ainda não tem LICENSE).
+# Licença do código (arquivo LICENSE). Os textos e os verbetes estão sob a
+# CC BY 4.0: veja a seção "Licença" do README.
+license: AGPL-3.0-only
 keywords:
   - neologismos
   - lexicologia
