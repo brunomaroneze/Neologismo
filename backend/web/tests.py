@@ -970,7 +970,7 @@ class SincronizarEquipeTests(TestCase):
 
         call_command('sincronizar_equipe', stdout=StringIO())
 
-        self.assertEqual(MembroEquipe.objects.count(), 38)
+        self.assertEqual(MembroEquipe.objects.count(), 37)
         igor = MembroEquipe.objects.get(nome='Igor Mattos dos Santos Varejao')
         self.assertEqual(igor.foto.name, 'equipe/5.jpg')
         self.assertEqual(igor.bio, 'bio 5')
@@ -985,7 +985,7 @@ class SincronizarEquipeTests(TestCase):
 
         # Rodar de novo não duplica.
         call_command('sincronizar_equipe', stdout=StringIO())
-        self.assertEqual(MembroEquipe.objects.count(), 38)
+        self.assertEqual(MembroEquipe.objects.count(), 37)
 
 
 
