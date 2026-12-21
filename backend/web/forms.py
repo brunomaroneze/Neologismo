@@ -155,10 +155,10 @@ class ReferenciaForm(forms.ModelForm):
     class Meta:
         model = Referencia
         fields = [
-            'area', 'categoria', 'autoria', 'titulo', 'publicado_em', 'detalhes', 'ano', 'idioma',
-            'url',
+            'lista', 'area', 'categoria', 'autoria', 'titulo', 'publicado_em', 'detalhes', 'ano',
+            'idioma', 'url',
         ]
-        labels = {'area': 'Área temática', 'titulo': 'Título', 'url': 'Link'}
+        labels = {'lista': 'Lista', 'area': 'Área temática', 'titulo': 'Título', 'url': 'Link'}
         help_texts = {'url': 'DOI, página da editora ou repositório.'}
 
     def __init__(self, *args, **kwargs):

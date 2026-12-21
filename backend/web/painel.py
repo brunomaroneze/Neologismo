@@ -448,12 +448,18 @@ def membro_mover(request, pk, direcao):
 @equipe_required
 def leituras(request):
     busca = request.GET.get('q', '').strip()
+    lista = request.GET.get('lista', '')
+    if lista not in dict(Referencia.LISTAS):
+        lista = ''
     qs = Referencia.objects.select_related('area').order_by('autoria', 'ano')
     if busca:
         qs = qs.filter(Q(autoria__unaccent__icontains=busca) | Q(titulo__unaccent__icontains=busca))
+    if lista:
+        qs = qs.filter(lista=lista)
     pagina = Paginator(qs, 30).get_page(request.GET.get('pagina'))
     return render(request, 'web/painel/leituras.html', _contexto(
         request, 'leituras', pagina=pagina, busca=busca, total=Referencia.objects.count(),
+        lista=lista, listas=Referencia.LISTAS,
         areas=AreaTematica.objects.annotate(total=Count('referencias')),
         form_area=AreaTematicaForm(),
     ))

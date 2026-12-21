@@ -38,6 +38,26 @@
     });
   }
 
+  // --- Submenu do cabeçalho ("Indicações de leitura") ------------------------
+  // É um <details>, que já abre e fecha sozinho. Aqui ele só fecha com um
+  // clique fora ou com Esc, como se espera de um menu suspenso.
+  var submenus = document.querySelectorAll("[data-submenu] details");
+  if (submenus.length) {
+    document.addEventListener("click", function (evento) {
+      submenus.forEach(function (detalhes) {
+        if (detalhes.open && !detalhes.contains(evento.target)) detalhes.open = false;
+      });
+    });
+    document.addEventListener("keydown", function (evento) {
+      if (evento.key !== "Escape") return;
+      submenus.forEach(function (detalhes) {
+        if (!detalhes.open) return;
+        detalhes.open = false;
+        detalhes.querySelector("summary").focus();
+      });
+    });
+  }
+
   // --- Curtir sem recarregar -------------------------------------------------
   document.addEventListener("submit", function (evento) {
     var form = evento.target;
