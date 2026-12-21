@@ -12,53 +12,18 @@ abstract: >-
   uso da equipe. Projeto da Universidade Federal do Espírito Santo (UFES) e da
   Universidade Federal da Grande Dourados (UFGD). Código sob a licença
   AGPL-3.0; textos e verbetes sob a licença CC BY 4.0.
-# Autoria: integrantes atuais, na ordem de backend/web/data/equipe.json.
+# Autoria: os dois coordenadores do projeto. Os demais integrantes aparecem
+# na página Equipe do site (backend/web/data/equipe.json).
 authors:
   - given-names: Ana Maria Ribeiro
     name-particle: de
     family-names: Jesus
     affiliation: Universidade Federal do Espírito Santo
+    orcid: https://orcid.org/0000-0001-5479-5564
   - given-names: Bruno Oliveira
     family-names: Maroneze
     affiliation: Universidade Federal da Grande Dourados
-  - given-names: Ana Leticia Salazar
-    family-names: Ribeiro
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Augusto Vinicius Alves
-    name-particle: de
-    family-names: Sá
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Gabriela Garcia
-    family-names: Tavares
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Julia Damascena
-    family-names: Magnavita
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Julia de Carvalho Lyra
-    family-names: Ribeiro
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: João Victor Candido
-    family-names: Ifran
-    affiliation: Universidade Federal da Grande Dourados
-  - given-names: Larissa Duarte Santos
-    family-names: Pinto
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Marcus Lourical
-    family-names: Neves Filho
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Matheus Lima
-    family-names: Jardim
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Romulo Ferreira
-    name-particle: dos
-    family-names: Santos
-    affiliation: Universidade Federal do Espírito Santo
-  - given-names: Vinicius Willian
-    family-names: Ramires
-    affiliation: Universidade Federal da Grande Dourados
-  - given-names: Vitor Hugo Lozano
-    family-names: Dauzacker
-    affiliation: Universidade Federal da Grande Dourados
+    orcid: https://orcid.org/0000-0002-2821-9448
 repository-code: https://github.com/brunomaroneze/Neologismo
 url: https://www.neoscopio.com.br
 # Licença do código (arquivo LICENSE). Os textos e os verbetes estão sob a
