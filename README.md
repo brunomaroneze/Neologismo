@@ -260,3 +260,19 @@ Duas pegadinhas que vale saber de antemão:
   numa tabela do Postgres, criada pelo entrypoint. Com o `LocMemCache` padrão,
   cada worker do gunicorn contaria por conta própria e o limite de login viraria
   N vezes mais frouxo.
+
+## Licença
+
+- **Código:** [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0).
+  Quem puser no ar uma versão modificada do Neoscópio precisa oferecer o
+  código dessa versão a quem usa o site.
+- **Textos e verbetes** (definições, classificações e demais conteúdos do
+  banco e do blog): [Creative Commons Atribuição 4.0 Internacional
+  (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/deed.pt-br), salvo
+  indicação em contrário. Cite o Neoscópio como fonte ([CITATION.cff](CITATION.cff)).
+- **Material de terceiros** mantém a licença de origem: os contextos dos
+  verbetes são trechos de imprensa citados com a fonte; as listas usadas pelo
+  extrator estão descritas, com origem e licença, em
+  [docs/metodo-extrator.md](docs/metodo-extrator.md); o modelo
+  `pt_core_news_sm` do spaCy (CC BY-SA 4.0) é baixado na instalação e não faz
+  parte deste repositório.

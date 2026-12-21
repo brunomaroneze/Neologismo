@@ -6,46 +6,64 @@ message: Se usar o Neoscópio em um trabalho, cite-o com os metadados abaixo.
 type: software
 title: "Neoscópio: banco de neologismos do português brasileiro"
 abstract: >-
-  Banco colaborativo de neologismos do português brasileiro. Qualquer pessoa
-  envia uma palavra; a equipe modera; o que é aprovado entra no banco público.
-  Projeto de iniciação científica da Universidade Federal do Espírito Santo
-  (UFES) e da Universidade Federal da Grande Dourados (UFGD).
-# Autoria: integrantes atuais listados em backend/web/data/equipe.json.
+  Site e banco de neologismos do português brasileiro. Os verbetes, elaborados
+  e revisados pela equipe do projeto, ficam abertos à consulta pública. O
+  código inclui também um extrator de candidatos a neologismo, por enquanto de
+  uso da equipe. Projeto da Universidade Federal do Espírito Santo (UFES) e da
+  Universidade Federal da Grande Dourados (UFGD). Código sob a licença
+  AGPL-3.0; textos e verbetes sob a licença CC BY 4.0.
+# Autoria: integrantes atuais, na ordem de backend/web/data/equipe.json.
 authors:
   - given-names: Ana Maria Ribeiro
     name-particle: de
     family-names: Jesus
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Bruno Oliveira
     family-names: Maroneze
+    affiliation: Universidade Federal da Grande Dourados
   - given-names: Ana Leticia Salazar
     family-names: Ribeiro
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Augusto Vinicius Alves
     name-particle: de
     family-names: Sá
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Gabriela Garcia
     family-names: Tavares
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Julia Damascena
     family-names: Magnavita
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Julia de Carvalho Lyra
     family-names: Ribeiro
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: João Victor Candido
     family-names: Ifran
+    affiliation: Universidade Federal da Grande Dourados
   - given-names: Larissa Duarte Santos
     family-names: Pinto
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Marcus Lourical
     family-names: Neves Filho
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Matheus Lima
     family-names: Jardim
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Romulo Ferreira
     name-particle: dos
     family-names: Santos
+    affiliation: Universidade Federal do Espírito Santo
   - given-names: Vinicius Willian
     family-names: Ramires
+    affiliation: Universidade Federal da Grande Dourados
   - given-names: Vitor Hugo Lozano
     family-names: Dauzacker
+    affiliation: Universidade Federal da Grande Dourados
 repository-code: https://github.com/brunomaroneze/Neologismo
 url: https://www.neoscopio.com.br
-# license: definir antes da 1.0 (o repositório ainda não tem LICENSE).
+# Licença do código (arquivo LICENSE). Os textos e os verbetes estão sob a
+# CC BY 4.0: veja a seção "Licença" do README.
+license: AGPL-3.0-only
 keywords:
   - neologismos
   - lexicologia
