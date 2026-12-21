@@ -1,22 +1,27 @@
 {% extends 'web/base.html' %}
 
-{% block titulo %}Indicações de leitura — Neoscópio{% endblock %}
+{% block titulo %}{{ textos.titulo }} — Neoscópio{% endblock %}
 
 {% block conteudo %}
 <section class="abertura">
   <div class="conteiner">
     <div class="abertura__corpo">
-      <span class="rotulo">Fontes do projeto</span>
-      <h1 class="titulo-1">Referências bibliográficas</h1>
-      <p class="lead">Obras, dicionários e outros materiais que a equipe usa para registrar e revisar os neologismos. As referências seguem a ABNT.</p>
+      <span class="rotulo">Indicações de leitura</span>
+      <h1 class="titulo-1">{{ textos.titulo }}</h1>
+      <p class="lead">{{ textos.lead }}</p>
     </div>
   </div>
 </section>
 
 <div class="conteiner secao" id="acervo">
+  {% if lista_vazia %}
+  <div class="vazio">
+    <p class="vazio__titulo">{{ textos.vazio }}</p>
+  </div>
+  {% else %}
   <h2 class="titulo-2 acervo__titulo">Banco de referências</h2>
 
-  <form class="acervo" method="get" action="{% url 'web:referencias' %}#acervo" data-acervo>
+  <form class="acervo" method="get" action="{{ endereco }}#acervo" data-acervo>
     <div class="acervo__filtros">
       <fieldset class="faceta">
         <legend class="faceta__rotulo">Área temática</legend>
@@ -62,7 +67,7 @@
         </div>
         <div class="acervo__acoes">
           <button class="botao" type="submit" data-sem-js>Filtrar</button>
-          <a class="acervo__limpar" href="{% url 'web:referencias' %}#acervo" data-acervo-link {% if not consulta.filtrando %}hidden{% endif %} data-limpar>Limpar filtros</a>
+          <a class="acervo__limpar" href="{{ endereco }}#acervo" data-acervo-link {% if not consulta.filtrando %}hidden{% endif %} data-limpar>Limpar filtros</a>
         </div>
       </div>
     </div>
@@ -89,6 +94,7 @@
   <div class="acervo__resultados" data-acervo-resultados aria-live="polite">
     {% include 'web/_acervo.html' %}
   </div>
+  {% endif %}
 </div>
 
 {% if not site_restrito %}<section class="chamada">

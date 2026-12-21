@@ -62,6 +62,6 @@
 {% else %}
 <div class="vazio">
   <p class="vazio__titulo">Nada encontrado com esses filtros</p>
-  <p>Tente outra palavra, desmarque alguma categoria ou <a href="{% url 'web:referencias' %}#acervo" data-acervo-link>limpe os filtros</a>.</p>
+  <p>Tente outra palavra, desmarque alguma categoria ou <a href="{{ endereco }}#acervo" data-acervo-link>limpe os filtros</a>.</p>
 </div>
 {% endif %}

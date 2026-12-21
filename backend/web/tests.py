@@ -122,7 +122,7 @@ class ConsultaTests(BaseWeb):
 
     def test_paginas_institucionais(self):
         for nome in (
-            'web:sobre', 'web:equipe', 'web:referencias', 'web:robots',
+            'web:sobre', 'web:equipe', 'web:publicacoes', 'web:bibliografia', 'web:robots',
             'web:privacidade', 'web:termos',
         ):
             with self.subTest(nome=nome):
@@ -820,7 +820,7 @@ class LeiturasTests(BaseWeb):
         )
 
     def titulos(self, **params):
-        resposta = self.client.get(reverse('web:referencias'), params)
+        resposta = self.client.get(reverse('web:bibliografia'), params)
         self.assertEqual(resposta.status_code, 200)
         return [r.titulo for r in resposta.context['pagina'].object_list]
 
@@ -845,7 +845,7 @@ class LeiturasTests(BaseWeb):
         self.assertEqual(self.titulos(por_pagina=10, pagina=2), self.titulos(por_pagina=10))  # página além do fim
 
     def test_parcial_traz_so_a_tabela_e_abnt(self):
-        resposta = self.client.get(reverse('web:referencias'), {'parcial': '1', 'q': 'internet'})
+        resposta = self.client.get(reverse('web:bibliografia'), {'parcial': '1', 'q': 'internet'})
 
         self.assertNotContains(resposta, '<html')
         self.assertContains(resposta, 'Neologismos na internet. In: <strong>Revista de Letras</strong>. 2021.')
@@ -859,9 +859,44 @@ class LeiturasTests(BaseWeb):
         from .models import Referencia
 
         Referencia.objects.exclude(pk=self.artigo.pk).update(criada_em=timezone.now() - timedelta(days=90))
-        resposta = self.client.get(reverse('web:referencias'))
+        resposta = self.client.get(reverse('web:bibliografia'))
 
         self.assertContains(resposta, 'class="selo-nova"', count=1)
+
+    def test_duas_listas(self):
+        from .models import Referencia
+
+        Referencia.objects.filter(pk=self.houaiss.pk).update(lista=Referencia.PUBLICACOES)
+
+        resposta = self.client.get(reverse('web:publicacoes'))
+        self.assertEqual([r.titulo for r in resposta.context['pagina'].object_list], ['Dicionário Houaiss'])
+        # O filtro de área mostra só as áreas que têm obras na lista.
+        self.assertEqual([a.nome for a in resposta.context['areas']], ['Lexicografia'])
+        self.assertContains(resposta, 'Publicações do Neoscópio</h1>')
+
+        self.assertNotIn('Dicionário Houaiss', self.titulos())
+        self.assertEqual(len(self.titulos()), 2)
+
+    def test_lista_vazia(self):
+        resposta = self.client.get(reverse('web:publicacoes'))
+        self.assertContains(resposta, 'Ainda não há publicações cadastradas.')
+        self.assertNotContains(resposta, 'data-acervo')
+
+    def test_endereco_antigo_leva_a_bibliografia(self):
+        resposta = self.client.get('/indicacoes-de-leitura', {'q': 'internet'})
+        self.assertRedirects(
+            resposta, reverse('web:bibliografia') + '?q=internet',
+            status_code=301, fetch_redirect_response=False,
+        )
+
+    def test_menu_com_as_duas_listas(self):
+        resposta = self.client.get(reverse('web:bibliografia'))
+        self.assertContains(resposta, 'data-submenu')
+        self.assertContains(
+            resposta,
+            f'<a href="{reverse("web:bibliografia")}" aria-current="page">Bibliografia sobre Neologia</a>',
+        )
+        self.assertContains(resposta, f'href="{reverse("web:publicacoes")}"', count=2)  # menu e rodapé
 
     def test_painel_adicionar_editar_remover(self):
         from .models import Referencia
@@ -870,6 +905,7 @@ class LeiturasTests(BaseWeb):
         self.assertEqual(self.client.get(reverse('web:painel_leituras')).status_code, 200)
 
         resposta = self.client.post(reverse('web:painel_referencia_nova'), {
+            'lista': 'publicacoes',
             'area': self.neologia.pk, 'categoria': 'livro', 'autoria': 'BASÍLIO, Margarida.',
             'titulo': 'Formação e classes de palavras.', 'ano': 2004, 'idioma': 'pt',
             'publicado_em': '', 'detalhes': 'São Paulo: Contexto', 'url': '',
@@ -877,9 +913,10 @@ class LeiturasTests(BaseWeb):
         self.assertRedirects(resposta, reverse('web:painel_leituras'), fetch_redirect_response=False)
         nova = Referencia.objects.get(autoria='BASÍLIO, Margarida')
         self.assertEqual(nova.titulo, 'Formação e classes de palavras')
+        self.assertEqual(nova.lista, Referencia.PUBLICACOES)
 
         resposta = self.client.post(reverse('web:painel_referencia', args=[nova.pk]), {
-            'area': self.lexico.pk, 'categoria': 'livro', 'autoria': nova.autoria,
+            'lista': 'bibliografia', 'area': self.lexico.pk, 'categoria': 'livro', 'autoria': nova.autoria,
             'titulo': nova.titulo, 'ano': 3000, 'idioma': 'pt',
         })
         self.assertContains(resposta, 'Informe um ano válido')
@@ -1057,3 +1094,14 @@ class LancamentoRestritoTests(BaseWeb):
         self.assertContains(self.client.get(reverse('web:inicio')), 'Cadastrar-se')
         self.assertContains(self.client.get(reverse('web:privacidade')), 'Política de Privacidade')
         self.assertEqual(self.client.get(reverse('web:termos')).status_code, 200)
+
+
+class ReferenciasIniciaisTests(TestCase):
+    """As obras que vêm das migrações ficam na bibliografia, sem Saussure (0006)."""
+
+    def test_saussure_saiu_e_o_resto_e_bibliografia(self):
+        from .models import Referencia
+
+        self.assertTrue(Referencia.objects.exists())
+        self.assertFalse(Referencia.objects.filter(autoria__istartswith='SAUSSURE').exists())
+        self.assertFalse(Referencia.objects.exclude(lista=Referencia.BIBLIOGRAFIA).exists())

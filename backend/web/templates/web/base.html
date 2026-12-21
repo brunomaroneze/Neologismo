@@ -51,7 +51,15 @@
             <li><a href="{% url 'web:sobre' %}" {% if nome == 'sobre' %}aria-current="page"{% endif %}>Sobre</a></li>
             <li><a href="{% url 'blog:lista' %}" {% if request.resolver_match.app_name == 'blog' and 'admin-painel' not in request.path %}aria-current="page"{% endif %}>Blog</a></li>
             <li><a href="{% url 'web:equipe' %}" {% if nome == 'equipe' %}aria-current="page"{% endif %}>Equipe</a></li>
-            <li><a href="{% url 'web:referencias' %}" {% if nome == 'referencias' %}aria-current="page"{% endif %}>Indicações de leitura</a></li>
+            <li class="submenu" data-submenu>
+              <details>
+                <summary {% if nome == 'publicacoes' or nome == 'bibliografia' %}data-atual{% endif %}>Indicações de leitura</summary>
+                <ul class="submenu__lista">
+                  <li><a href="{% url 'web:publicacoes' %}" {% if nome == 'publicacoes' %}aria-current="page"{% endif %}>Publicações do Neoscópio</a></li>
+                  <li><a href="{% url 'web:bibliografia' %}" {% if nome == 'bibliografia' %}aria-current="page"{% endif %}>Bibliografia sobre Neologia</a></li>
+                </ul>
+              </details>
+            </li>
             {% if user.is_authenticated and not site_restrito %}<li><a href="{% url 'web:meus_envios' %}" {% if nome == 'meus_envios' %}aria-current="page"{% endif %}>Minhas palavras</a></li>{% endif %}
             {% if user.is_staff %}<li><a href="{% url 'web:moderacao' %}" {% if 'admin-painel' in request.path %}aria-current="page"{% endif %}>Painel</a></li>{% endif %}
           </ul>
@@ -121,7 +129,8 @@
           <li><a href="{% url 'web:sobre' %}">Sobre</a></li>
           <li><a href="{% url 'blog:lista' %}">Blog</a></li>
           <li><a href="{% url 'web:equipe' %}">Equipe</a></li>
-          <li><a href="{% url 'web:referencias' %}">Indicações de leitura</a></li>
+          <li><a href="{% url 'web:publicacoes' %}">Publicações do Neoscópio</a></li>
+          <li><a href="{% url 'web:bibliografia' %}">Bibliografia sobre Neologia</a></li>
           {% if lancamento_restrito %}
           <li><a href="{% url 'web:privacidade' %}">Aviso de privacidade</a></li>
           {% else %}

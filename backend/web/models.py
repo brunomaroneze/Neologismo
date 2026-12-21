@@ -128,6 +128,19 @@ class Referencia(models.Model):
         ('outro', 'Outro'),
     ]
 
+    # Cada lista tem a sua página pública, no menu "Indicações de leitura".
+    PUBLICACOES = 'publicacoes'
+    BIBLIOGRAFIA = 'bibliografia'
+    LISTAS = [
+        (PUBLICACOES, 'Publicações do Neoscópio'),
+        (BIBLIOGRAFIA, 'Bibliografia sobre Neologia'),
+    ]
+
+    lista = models.CharField(
+        max_length=12, choices=LISTAS, default=BIBLIOGRAFIA, db_index=True,
+        help_text='Publicações do Neoscópio: textos da equipe sobre o projeto. '
+                  'Bibliografia sobre Neologia: obras de referência.',
+    )
     area = models.ForeignKey(
         AreaTematica, on_delete=models.PROTECT, related_name='referencias',
         verbose_name='área temática',
