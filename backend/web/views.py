@@ -329,10 +329,7 @@ def perfil(request):
 
 @require_GET
 def sobre(request):
-    return render(request, 'web/sobre.html', {
-        'passos': conteudo.PASSOS,
-        'objetivos': conteudo.OBJETIVOS,
-    })
+    return render(request, 'web/sobre.html')
 
 
 @require_GET
