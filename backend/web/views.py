@@ -329,10 +329,7 @@ def perfil(request):
 
 @require_GET
 def sobre(request):
-    return render(request, 'web/sobre.html', {
-        'passos': conteudo.PASSOS,
-        'objetivos': conteudo.OBJETIVOS,
-    })
+    return render(request, 'web/sobre.html')
 
 
 @require_GET
@@ -370,13 +367,33 @@ COLUNAS_LEITURAS = [
 ]
 
 
+TEXTOS_LISTAS = {
+    Referencia.PUBLICACOES: {
+        'titulo': 'Publicações do Neoscópio',
+        'lead': 'Artigos, capítulos, trabalhos apresentados em eventos e outros textos '
+                'que a equipe publicou sobre o projeto. As referências seguem a ABNT.',
+        'vazio': 'Ainda não há publicações cadastradas.',
+    },
+    Referencia.BIBLIOGRAFIA: {
+        'titulo': 'Bibliografia sobre Neologia',
+        'lead': 'Obras, dicionários e outros materiais que a equipe usa para registrar e '
+                'revisar os neologismos. As referências seguem a ABNT.',
+        'vazio': 'Ainda não há obras cadastradas.',
+    },
+}
+
+
 @require_GET
-def referencias(request):
-    consulta = leituras.ler_consulta(request.GET)
+def referencias(request, lista):
+    consulta = leituras.ler_consulta(request.GET, lista)
     contexto = {
+        'lista': lista,
+        'textos': TEXTOS_LISTAS[lista],
+        'endereco': request.path,
+        'lista_vazia': not Referencia.objects.filter(lista=lista).exists(),
         'consulta': consulta,
         'pagina': leituras.pagina(consulta, request.GET.get('pagina')),
-        'areas': leituras.areas_com_contagem(),
+        'areas': leituras.areas_com_contagem(lista),
         'categorias': Referencia.CATEGORIAS,
         'por_pagina': leituras.POR_PAGINA,
         'limite_nova': leituras.limite_nova(),
@@ -409,7 +426,8 @@ def sitemap(request):
             'paginas': [
                 reverse(nome)
                 for nome in (
-                    'web:inicio', 'web:sobre', 'web:equipe', 'web:referencias', 'blog:lista',
+                    'web:inicio', 'web:sobre', 'web:equipe', 'web:publicacoes', 'web:bibliografia',
+                    'blog:lista',
                     'web:privacidade', *(() if settings.SITE_RESTRITO else ('web:termos',)),
                 )
             ],

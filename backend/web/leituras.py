@@ -35,6 +35,7 @@ ANO = re.compile(r'^\s*(\d{4})\s*(?:[-–a]\s*(\d{4})\s*)?$')
 
 @dataclass
 class Consulta:
+    lista: str = Referencia.BIBLIOGRAFIA
     areas: list = field(default_factory=list)
     categorias: list = field(default_factory=list)
     autor: str = ''
@@ -64,7 +65,7 @@ class Consulta:
         return ''
 
 
-def ler_consulta(params):
+def ler_consulta(params, lista=Referencia.BIBLIOGRAFIA):
     validas = {str(pk) for pk in AreaTematica.objects.values_list('pk', flat=True)}
     categorias = {valor for valor, _ in Referencia.CATEGORIAS}
     ordem = params.get('ordem', ORDEM_PADRAO)
@@ -77,6 +78,7 @@ def ler_consulta(params):
     if por_pagina not in POR_PAGINA:
         por_pagina = POR_PAGINA_PADRAO
     return Consulta(
+        lista=lista,
         areas=[a for a in params.getlist('area') if a in validas],
         categorias=[c for c in params.getlist('categoria') if c in categorias],
         autor=params.get('autor', '').strip()[:100],
@@ -89,7 +91,7 @@ def ler_consulta(params):
 
 
 def filtrar(consulta):
-    qs = Referencia.objects.select_related('area')
+    qs = Referencia.objects.select_related('area').filter(lista=consulta.lista)
     if consulta.areas:
         qs = qs.filter(area__in=consulta.areas)
     if consulta.categorias:
@@ -124,8 +126,14 @@ def pagina(consulta, numero):
     return Paginator(filtrar(consulta), consulta.por_pagina).get_page(numero)
 
 
-def areas_com_contagem():
-    return AreaTematica.objects.annotate(total=Count('referencias')).order_by('nome')
+def areas_com_contagem(lista=Referencia.BIBLIOGRAFIA):
+    """Só as áreas que têm obras nesta lista, com o total de cada uma."""
+    return (
+        AreaTematica.objects
+        .annotate(total=Count('referencias', filter=Q(referencias__lista=lista)))
+        .filter(total__gt=0)
+        .order_by('nome')
+    )
 
 
 def limite_nova():

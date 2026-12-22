@@ -113,6 +113,40 @@ a:hover { text-decoration-thickness: 2px; }
 .navegacao__links a:hover { color: var(--papel); }
 .navegacao__links a[aria-current="page"] { color: var(--papel); border-bottom-color: var(--lilas); }
 
+/* Item com subitens ("Indicações de leitura"). É um <details>: abre e fecha
+   sem JavaScript; o neoscopio.js só o fecha com Esc ou num clique fora. */
+.submenu { position: relative; }
+.submenu summary {
+  display: flex; align-items: center; gap: 0.35rem;
+  padding: 0.35rem 0;
+  border-bottom: 2px solid transparent;
+  color: color-mix(in srgb, var(--papel) 78%, var(--lilas));
+  font-size: 0.93rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.submenu summary::-webkit-details-marker { display: none; }
+.submenu summary::after {
+  content: ""; width: 0.4rem; height: 0.4rem;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: translateY(-0.15rem) rotate(45deg);
+}
+.submenu details[open] summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+.submenu summary:hover, .submenu details[open] summary { color: var(--papel); }
+.submenu summary[data-atual] { color: var(--papel); border-bottom-color: var(--lilas); }
+.submenu__lista {
+  position: absolute; top: calc(100% + 0.4rem); left: -1rem; z-index: 20;
+  min-width: 16rem;
+  margin: 0; padding: 0.4rem 1rem;
+  list-style: none;
+  background: var(--ameixa);
+  border: 1px solid color-mix(in srgb, var(--lilas) 45%, var(--ameixa));
+  border-radius: 0.5rem;
+  box-shadow: 0 0.75rem 1.5rem color-mix(in srgb, var(--tinta) 30%, transparent);
+}
+.submenu__lista a { padding: 0.5rem 0; }
+
 .sessao { margin-left: auto; display: flex; align-items: center; gap: 0.9rem; font-size: 0.9rem; }
 .sessao form { margin: 0; }
 .sessao__ola { color: color-mix(in srgb, var(--papel) 75%, var(--lilas)); }
@@ -814,6 +848,9 @@ textarea.entrada { min-height: 7rem; resize: vertical; line-height: 1.5; }
   .navegacao__links { flex-direction: column; gap: 0; }
   .navegacao__links a { padding: 0.6rem 0; border-bottom: 1px solid color-mix(in srgb, var(--lilas) 30%, var(--ameixa)); }
   .navegacao__links a[aria-current="page"] { border-bottom-color: var(--lilas); }
+  .submenu summary { padding: 0.6rem 0; border-bottom: 1px solid color-mix(in srgb, var(--lilas) 30%, var(--ameixa)); }
+  .submenu__lista { position: static; min-width: 0; padding: 0 0 0 1rem; border: 0; border-radius: 0; box-shadow: none; background: none; }
+  .submenu__lista a { padding: 0.6rem 0; }
   .sessao { margin-left: 0; flex-wrap: wrap; }
   .barra { position: static; }
 }

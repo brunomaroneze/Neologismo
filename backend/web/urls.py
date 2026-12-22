@@ -1,8 +1,10 @@
 # Os endereços repetem os do frontend antigo (Next.js): links já
 # compartilhados e os enviados nos e-mails continuam funcionando.
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import extrator, painel, views
+from .models import Referencia
 
 app_name = 'web'
 
@@ -77,7 +79,15 @@ urlpatterns = [
 
     path('sobre', views.sobre, name='sobre'),
     path('equipe', views.equipe, name='equipe'),
-    path('indicacoes-de-leitura', views.referencias, name='referencias'),
+    # Indicações de leitura: uma página por lista. O endereço antigo, de antes
+    # da divisão, leva à bibliografia (com os filtros que vierem nele).
+    path('indicacoes-de-leitura/publicacoes', views.referencias,
+         {'lista': Referencia.PUBLICACOES}, name='publicacoes'),
+    path('indicacoes-de-leitura/bibliografia', views.referencias,
+         {'lista': Referencia.BIBLIOGRAFIA}, name='bibliografia'),
+    path('indicacoes-de-leitura',
+         RedirectView.as_view(pattern_name='web:bibliografia', permanent=True, query_string=True),
+         name='referencias'),
     path('privacidade', views.privacidade, name='privacidade'),
     path('termos', views.termos, name='termos'),
 

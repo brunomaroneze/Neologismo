@@ -33,6 +33,10 @@ updates:
       # Django major é migração de projeto, não atualização de dependência.
       - dependency-name: Django
         update-types: [version-update:semver-major]
+      # O spaCy 3.8 exige srsly < 3. O PR #86 subiu para 3.0.1 e quebrou a
+      # instalação (e com ela o CI e o pip-audit) na main.
+      - dependency-name: srsly
+        update-types: [version-update:semver-major]
 
   # --- Actions usadas nos workflows ---
   - package-ecosystem: github-actions
