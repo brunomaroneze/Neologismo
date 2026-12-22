@@ -1,17 +1,14 @@
 name: CI
 
-# Portões de qualidade. Rodam em todo PR e em todo push para os branches
-# principais, e o `workflow_call` deixa a pipeline de entrega (cd.yml) chamar
-# este mesmo arquivo em vez de duplicar os passos — assim não existe caminho
-# de deploy que pule a verificação.
+# Portões de qualidade. Rodam em todo PR, e o `workflow_call` deixa a pipeline
+# de entrega (cd.yml) chamar este mesmo arquivo em vez de duplicar os passos —
+# assim não existe caminho de deploy que pule a verificação.
 on:
-  push:
-    # `main` fica de fora de propósito: o push para main entra pela pipeline
-    # de entrega (cd.yml), que chama este workflow como primeira etapa. Se os
-    # dois disparassem, as duas execuções cairiam no mesmo grupo de
-    # `concurrency` e uma cancelaria a outra — às vezes justamente a que o
-    # deploy estava esperando.
-    branches: [develop]
+  # Não há gatilho de `push` de propósito: o push para main e develop entra
+  # pela pipeline de entrega (cd.yml), que chama este workflow como primeira
+  # etapa. Se os dois disparassem, as duas execuções cairiam no mesmo grupo de
+  # `concurrency` e uma cancelaria a outra — às vezes justamente a que o
+  # deploy estava esperando.
   pull_request:
     branches: [main, develop]
   # Disparo manual pela aba Actions, em qualquer branch. Útil antes de abrir

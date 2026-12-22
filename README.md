@@ -93,7 +93,7 @@ python manage.py check --deploy
 
 Duas workflows, encadeadas:
 
-**`ci.yml` — qualidade.** Roda em todo PR e em push na `develop`:
+**`ci.yml` — qualidade.** Roda em todo PR e como primeira etapa da entrega:
 
 | Job | O que verifica |
 |---|---|
@@ -102,7 +102,7 @@ Duas workflows, encadeadas:
 | Compose | os três arquivos de Compose são válidos |
 | Imagens | a imagem Docker de produção compila |
 
-**`cd.yml` — entrega.** Roda em push na `main`, em tag `v*` ou à mão:
+**`cd.yml` — entrega.** Roda em push na `main` ou na `develop`, em tag `v*` ou à mão:
 
 ```
 Qualidade  ->  Publicar imagens  ->  Deploy na VPS  ->  Verificação
