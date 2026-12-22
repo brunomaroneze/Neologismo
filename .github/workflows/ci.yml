@@ -1,17 +1,14 @@
 name: CI
 
-# Portões de qualidade. Rodam em todo PR e em todo push para os branches
-# principais, e o `workflow_call` deixa a pipeline de entrega (cd.yml) chamar
-# este mesmo arquivo em vez de duplicar os passos — assim não existe caminho
-# de deploy que pule a verificação.
+# Portões de qualidade. Rodam em todo PR, e o `workflow_call` deixa a pipeline
+# de entrega (cd.yml) chamar este mesmo arquivo em vez de duplicar os passos —
+# assim não existe caminho de deploy que pule a verificação.
 on:
-  push:
-    # `main` fica de fora de propósito: o push para main entra pela pipeline
-    # de entrega (cd.yml), que chama este workflow como primeira etapa. Se os
-    # dois disparassem, as duas execuções cairiam no mesmo grupo de
-    # `concurrency` e uma cancelaria a outra — às vezes justamente a que o
-    # deploy estava esperando.
-    branches: [develop]
+  # Não há gatilho de `push` de propósito: o push para main e develop entra
+  # pela pipeline de entrega (cd.yml), que chama este workflow como primeira
+  # etapa. Se os dois disparassem, as duas execuções cairiam no mesmo grupo de
+  # `concurrency` e uma cancelaria a outra — às vezes justamente a que o
+  # deploy estava esperando.
   pull_request:
     branches: [main, develop]
   # Disparo manual pela aba Actions, em qualquer branch. Útil antes de abrir
@@ -157,9 +154,15 @@ jobs:
         # As dependências do backend são poucas e bem conhecidas; aqui vale
         # ser estrito. `--strict` também falha se algum pacote não puder ser
         # auditado, para a varredura não passar em silêncio.
+        #
+        # Exceção temporária: CVE-2026-137940 (Pillow <= 13.0.0) só atinge o
+        # módulo ImageMath, que o projeto não usa, e a correção (13.1.0) ainda
+        # não está no PyPI. Ao subir o Pillow para 13.1.0, remova o
+        # `--ignore-vuln`.
         run: |
           pip install -r requirements-dev.txt
-          pip-audit --requirement requirements.txt --strict
+          pip-audit --requirement requirements.txt --strict \
+            --ignore-vuln CVE-2026-137940
 
   compose:
     name: Arquivos de Compose
