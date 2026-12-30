@@ -371,7 +371,7 @@ TEXTOS_LISTAS = {
     Referencia.PUBLICACOES: {
         'titulo': 'Publicações do Neoscópio',
         'lead': 'Artigos, capítulos, trabalhos apresentados em eventos e outros textos '
-                'que a equipe publicou sobre o projeto. As referências seguem a ABNT.',
+                'publicados pelos membros do projeto. As referências seguem a ABNT.',
         'vazio': 'Ainda não há publicações cadastradas.',
     },
     Referencia.BIBLIOGRAFIA: {
