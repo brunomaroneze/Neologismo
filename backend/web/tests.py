@@ -122,11 +122,20 @@ class ConsultaTests(BaseWeb):
 
     def test_paginas_institucionais(self):
         for nome in (
-            'web:sobre', 'web:equipe', 'web:publicacoes', 'web:bibliografia', 'web:robots',
+            'web:o_que_e_neologismo', 'web:sobre', 'web:equipe', 'web:publicacoes', 'web:bibliografia', 'web:robots',
             'web:privacidade', 'web:termos',
         ):
             with self.subTest(nome=nome):
                 self.assertEqual(self.client.get(reverse(nome)).status_code, 200)
+
+    def test_o_que_e_um_neologismo(self):
+        destino = reverse('web:o_que_e_neologismo')
+        # Botão da página inicial, menu e rodapé.
+        self.assertContains(self.client.get(reverse('web:inicio')), f'href="{destino}"', count=3)
+        self.assertContains(self.client.get(destino), f'href="{destino}" aria-current="page"')
+        self.assertContains(self.client.get(reverse('web:sitemap')), f'{destino}<')
+        # O texto era um post do blog: o endereço antigo continua valendo.
+        self.assertRedirects(self.client.get('/blog/o-que-e-um-neologismo'), destino, status_code=301)
 
     @override_settings(CONTATO_EMAIL='contato@exemplo.com')
     def test_privacidade_e_termos_com_contato_e_links(self):
@@ -874,8 +883,18 @@ class LeiturasTests(BaseWeb):
         self.assertEqual([a.nome for a in resposta.context['areas']], ['Lexicografia'])
         self.assertContains(resposta, 'Publicações do Neoscópio</h1>')
 
-        self.assertNotIn('Dicionário Houaiss', self.titulos())
-        self.assertEqual(len(self.titulos()), 2)
+        # A bibliografia inclui as publicações, também no filtro de área.
+        self.assertEqual(len(self.titulos()), 3)
+        self.assertEqual(self.titulos(area=self.lexico.pk), ['Dicionário Houaiss'])
+        resposta = self.client.get(reverse('web:bibliografia'))
+        self.assertEqual([a.nome for a in resposta.context['areas']], ['Lexicografia', 'Neologia'])
+
+    def test_bibliografia_so_com_publicacoes_nao_fica_vazia(self):
+        from .models import Referencia
+
+        Referencia.objects.update(lista=Referencia.PUBLICACOES)
+        self.assertEqual(len(self.titulos()), 3)
+        self.assertContains(self.client.get(reverse('web:bibliografia')), 'data-acervo')
 
     def test_lista_vazia(self):
         resposta = self.client.get(reverse('web:publicacoes'))
@@ -999,7 +1018,7 @@ class LancamentoRestritoTests(BaseWeb):
     def test_publico_ve_verbetes_e_paginas_sem_links_fechados(self):
         verbete = criar_verbete(self.autor, 'Biscoitar')
         for url in (reverse('web:inicio'), reverse('web:verbete', args=[verbete.pk]),
-                    reverse('web:sobre'), reverse('blog:lista')):
+                    reverse('web:o_que_e_neologismo'), reverse('web:sobre'), reverse('blog:lista')):
             with self.subTest(url=url):
                 resposta = self.client.get(url)
                 self.assertEqual(resposta.status_code, 200)

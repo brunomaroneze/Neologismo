@@ -328,6 +328,11 @@ def perfil(request):
 # --- Institucional --------------------------------------------------------------
 
 @require_GET
+def o_que_e_neologismo(request):
+    return render(request, 'web/o_que_e_neologismo.html')
+
+
+@require_GET
 def sobre(request):
     return render(request, 'web/sobre.html')
 
@@ -371,7 +376,7 @@ TEXTOS_LISTAS = {
     Referencia.PUBLICACOES: {
         'titulo': 'Publicações do Neoscópio',
         'lead': 'Artigos, capítulos, trabalhos apresentados em eventos e outros textos '
-                'que a equipe publicou sobre o projeto. As referências seguem a ABNT.',
+                'publicados pelos membros do projeto. As referências seguem a ABNT.',
         'vazio': 'Ainda não há publicações cadastradas.',
     },
     Referencia.BIBLIOGRAFIA: {
@@ -390,7 +395,8 @@ def referencias(request, lista):
         'lista': lista,
         'textos': TEXTOS_LISTAS[lista],
         'endereco': request.path,
-        'lista_vazia': not Referencia.objects.filter(lista=lista).exists(),
+        'lista_vazia': not Referencia.objects.filter(
+            lista__in=leituras.listas_exibidas(lista)).exists(),
         'consulta': consulta,
         'pagina': leituras.pagina(consulta, request.GET.get('pagina')),
         'areas': leituras.areas_com_contagem(lista),
@@ -426,7 +432,8 @@ def sitemap(request):
             'paginas': [
                 reverse(nome)
                 for nome in (
-                    'web:inicio', 'web:sobre', 'web:equipe', 'web:publicacoes', 'web:bibliografia',
+                    'web:inicio', 'web:o_que_e_neologismo', 'web:sobre', 'web:equipe',
+                    'web:publicacoes', 'web:bibliografia',
                     'blog:lista',
                     'web:privacidade', *(() if settings.SITE_RESTRITO else ('web:termos',)),
                 )

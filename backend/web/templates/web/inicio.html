@@ -8,11 +8,10 @@
       <span class="rotulo rotulo--claro">Banco de neologismos</span>
       <h1 class="destaque__titulo">O brasileiro precisa ser estudado.<br><em>As palavras que ele cria também.</em></h1>
       <p class="destaque__lead">Explore e discuta os neologismos que moldam o português do nosso tempo.</p>
-      {% if not site_restrito %}
       <div class="botoes">
-        <a class="botao botao--claro" href="{% url 'web:enviar' %}">Enviar uma palavra</a>
+        <a class="botao botao--claro" href="{% url 'web:o_que_e_neologismo' %}">O que é um neologismo?</a>
+        {% if not site_restrito %}<a class="botao botao--contorno-claro" href="{% url 'web:enviar' %}">Enviar uma palavra</a>{% endif %}
       </div>
-      {% endif %}
     </div>
     <div class="destaque__arte">
       {% include 'web/_ilustracao.html' %}
