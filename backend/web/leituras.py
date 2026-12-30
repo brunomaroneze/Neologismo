@@ -33,6 +33,18 @@ ORDEM_PADRAO = '-adicao'
 ANO = re.compile(r'^\s*(\d{4})\s*(?:[-–a]\s*(\d{4})\s*)?$')
 
 
+def listas_exibidas(lista):
+    """Listas cujas obras aparecem na página de `lista`.
+
+    A bibliografia inclui as publicações do Neoscópio; o contrário, não. É a
+    mesma obra nas duas páginas, sem cópia no banco: editar ou remover vale
+    para ambas.
+    """
+    if lista == Referencia.BIBLIOGRAFIA:
+        return [Referencia.BIBLIOGRAFIA, Referencia.PUBLICACOES]
+    return [lista]
+
+
 @dataclass
 class Consulta:
     lista: str = Referencia.BIBLIOGRAFIA
@@ -91,7 +103,7 @@ def ler_consulta(params, lista=Referencia.BIBLIOGRAFIA):
 
 
 def filtrar(consulta):
-    qs = Referencia.objects.select_related('area').filter(lista=consulta.lista)
+    qs = Referencia.objects.select_related('area').filter(lista__in=listas_exibidas(consulta.lista))
     if consulta.areas:
         qs = qs.filter(area__in=consulta.areas)
     if consulta.categorias:
@@ -130,7 +142,9 @@ def areas_com_contagem(lista=Referencia.BIBLIOGRAFIA):
     """Só as áreas que têm obras nesta lista, com o total de cada uma."""
     return (
         AreaTematica.objects
-        .annotate(total=Count('referencias', filter=Q(referencias__lista=lista)))
+        .annotate(total=Count(
+            'referencias', filter=Q(referencias__lista__in=listas_exibidas(lista)),
+        ))
         .filter(total__gt=0)
         .order_by('nome')
     )

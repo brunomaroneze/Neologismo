@@ -247,6 +247,19 @@ a:hover { text-decoration-thickness: 2px; }
 .prosa p { margin: 0 0 1.1rem; }
 .destaque-palavra { font-style: italic; color: var(--ameixa); }
 
+/* Texto do site com subtítulos e imagens ("O que é um neologismo?"). */
+.texto-site h2 { margin: 2.75rem 0 1rem; font-size: 1.6rem; font-weight: 500; line-height: 1.25; color: var(--ameixa); }
+.texto-site h3 { margin: 2rem 0 1rem; font-size: 1.25rem; font-weight: 600; line-height: 1.35; }
+.texto-site > :first-child { margin-top: 0; }
+.texto-site figure { margin: 1.5rem 0; }
+.texto-site img {
+  display: block; width: auto; height: auto;
+  max-width: min(100%, 34rem); max-height: 30rem;
+  margin-inline: auto;
+  border: 1px solid var(--filete); border-radius: var(--raio);
+}
+.texto-site__autoria { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--filete); font-style: italic; color: var(--tinta-2); }
+
 .voltar { display: inline-block; font-size: 0.92rem; margin-bottom: 1.75rem; }
 
 /* --- Botões -------------------------------------------------------------------- */
