@@ -1627,6 +1627,10 @@ th[aria-sort] .ordenar__seta { color: var(--ameixa); }
   font-style: italic;
 }
 .blog-conteudo img { border-radius: var(--raio); margin-inline: auto; }
+/* No computador, a imagem não ocupa a coluna inteira; no celular, sim. */
+@media (min-width: 641px) {
+  .blog-conteudo img { width: auto; height: auto; max-width: min(100%, 30rem); max-height: 26rem; }
+}
 .blog-conteudo hr { border: 0; border-top: 1px solid var(--blog-borda); margin: 2rem 0; }
 
 .blog-comentarios__titulo { margin: 0 0 1rem; font-size: 1.1rem; }
