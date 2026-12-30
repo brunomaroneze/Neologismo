@@ -142,7 +142,9 @@ def areas_com_contagem(lista=Referencia.BIBLIOGRAFIA):
     """Só as áreas que têm obras nesta lista, com o total de cada uma."""
     return (
         AreaTematica.objects
-        .annotate(total=Count('referencias', filter=Q(referencias__lista__in=listas_exibidas(lista))))
+        .annotate(total=Count(
+            'referencias', filter=Q(referencias__lista__in=listas_exibidas(lista)),
+        ))
         .filter(total__gt=0)
         .order_by('nome')
     )

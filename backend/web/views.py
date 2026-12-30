@@ -328,6 +328,11 @@ def perfil(request):
 # --- Institucional --------------------------------------------------------------
 
 @require_GET
+def o_que_e_neologismo(request):
+    return render(request, 'web/o_que_e_neologismo.html')
+
+
+@require_GET
 def sobre(request):
     return render(request, 'web/sobre.html')
 
@@ -427,7 +432,8 @@ def sitemap(request):
             'paginas': [
                 reverse(nome)
                 for nome in (
-                    'web:inicio', 'web:sobre', 'web:equipe', 'web:publicacoes', 'web:bibliografia',
+                    'web:inicio', 'web:o_que_e_neologismo', 'web:sobre', 'web:equipe',
+                    'web:publicacoes', 'web:bibliografia',
                     'blog:lista',
                     'web:privacidade', *(() if settings.SITE_RESTRITO else ('web:termos',)),
                 )

@@ -77,6 +77,7 @@ urlpatterns = [
     path('recuperar-senha', views.redirecionar('account_reset_password'), name='recuperar_senha'),
     path('redefinir-senha/<str:uid>/<str:token>', views.redirecionar('account_reset_password')),
 
+    path('o-que-e-um-neologismo', views.o_que_e_neologismo, name='o_que_e_neologismo'),
     path('sobre', views.sobre, name='sobre'),
     path('equipe', views.equipe, name='equipe'),
     # Indicações de leitura: uma página por lista. O endereço antigo, de antes
