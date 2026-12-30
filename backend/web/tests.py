@@ -874,8 +874,18 @@ class LeiturasTests(BaseWeb):
         self.assertEqual([a.nome for a in resposta.context['areas']], ['Lexicografia'])
         self.assertContains(resposta, 'Publicações do Neoscópio</h1>')
 
-        self.assertNotIn('Dicionário Houaiss', self.titulos())
-        self.assertEqual(len(self.titulos()), 2)
+        # A bibliografia inclui as publicações, também no filtro de área.
+        self.assertEqual(len(self.titulos()), 3)
+        self.assertEqual(self.titulos(area=self.lexico.pk), ['Dicionário Houaiss'])
+        resposta = self.client.get(reverse('web:bibliografia'))
+        self.assertEqual([a.nome for a in resposta.context['areas']], ['Lexicografia', 'Neologia'])
+
+    def test_bibliografia_so_com_publicacoes_nao_fica_vazia(self):
+        from .models import Referencia
+
+        Referencia.objects.update(lista=Referencia.PUBLICACOES)
+        self.assertEqual(len(self.titulos()), 3)
+        self.assertContains(self.client.get(reverse('web:bibliografia')), 'data-acervo')
 
     def test_lista_vazia(self):
         resposta = self.client.get(reverse('web:publicacoes'))

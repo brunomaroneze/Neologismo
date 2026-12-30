@@ -390,7 +390,8 @@ def referencias(request, lista):
         'lista': lista,
         'textos': TEXTOS_LISTAS[lista],
         'endereco': request.path,
-        'lista_vazia': not Referencia.objects.filter(lista=lista).exists(),
+        'lista_vazia': not Referencia.objects.filter(
+            lista__in=leituras.listas_exibidas(lista)).exists(),
         'consulta': consulta,
         'pagina': leituras.pagina(consulta, request.GET.get('pagina')),
         'areas': leituras.areas_com_contagem(lista),

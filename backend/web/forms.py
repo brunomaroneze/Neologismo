@@ -159,7 +159,11 @@ class ReferenciaForm(forms.ModelForm):
             'idioma', 'url',
         ]
         labels = {'lista': 'Lista', 'area': 'Área temática', 'titulo': 'Título', 'url': 'Link'}
-        help_texts = {'url': 'DOI, página da editora ou repositório.'}
+        help_texts = {
+            'lista': 'As publicações do Neoscópio aparecem também na Bibliografia sobre Neologia, '
+                     'automaticamente: não é preciso cadastrar duas vezes.',
+            'url': 'DOI, página da editora ou repositório.',
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

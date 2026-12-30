@@ -3,7 +3,7 @@
 {% block titulo_h1 %}Indicações de leitura{% endblock %}
 {% block painel %}
 <div class="painel__barra">
-  <p class="nota">{{ total }} referência{{ total|pluralize }} no banco, divididas entre as <a href="{% url 'web:publicacoes' %}">Publicações do Neoscópio</a> e a <a href="{% url 'web:bibliografia' %}">Bibliografia sobre Neologia</a>. Toda referência nova aparece com o selo "Nova" por 30 dias.</p>
+  <p class="nota">{{ total }} referência{{ total|pluralize }} no banco, divididas entre as <a href="{% url 'web:publicacoes' %}">Publicações do Neoscópio</a> e a <a href="{% url 'web:bibliografia' %}">Bibliografia sobre Neologia</a>. As publicações do Neoscópio aparecem também na bibliografia, automaticamente. Toda referência nova aparece com o selo "Nova" por 30 dias.</p>
   <a class="botao" href="{% url 'web:painel_referencia_nova' %}">Adicionar referência</a>
 </div>
 
