@@ -7,6 +7,10 @@ Como lançar uma versão: [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
 
 ## [Não lançado]
 
+### Adicionado
+
+- DOI do Zenodo no `CITATION.cff` e no README.
+
 ## [1.0.0] - 2026-12-31
 
 Primeira versão numerada, no ar em www.neoscopio.com.br.
