@@ -1561,8 +1561,8 @@ th[aria-sort] .ordenar__seta { color: var(--ameixa); }
 .blog-capa { background: var(--ameixa); color: var(--papel); }
 .blog-capa__conteudo { display: flex; align-items: center; gap: 1.5rem 2.5rem; flex-wrap: wrap; padding-block: 2rem; }
 .blog-capa__logo { width: min(26rem, 100%); }
-.blog-capa__titulo { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.9rem); font-weight: 700; line-height: 1.2; }
-.blog-capa__sub { margin: 0.25rem 0 0; color: var(--lilas); font-weight: 600; letter-spacing: 0.02em; }
+.blog-capa__titulo { margin: 0; font-family: var(--serifa); font-size: clamp(1.35rem, 2.6vw, 1.9rem); font-weight: 500; line-height: 1.2; }
+.blog-capa__sub { margin: 0.25rem 0 0; font-family: var(--serifa); color: var(--lilas); font-weight: 500; letter-spacing: 0.02em; }
 
 .blog__grade {
   display: grid;
