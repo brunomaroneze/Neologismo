@@ -50,7 +50,7 @@ python-dotenv==1.2.4
 PyYAML==6.0.5
 referencing==0.37.0
 requests==2.34.2
-rpds-py==0.30.0
+rpds-py==2026.12.2
 scikit-learn==1.10.0
 scipy==1.18.1
 sentry-sdk[django]==3.1.0
