@@ -13,7 +13,8 @@ name: Entrega
 
 on:
   push:
-    # `develop` publica no ambiente de teste (teste.neoscopio.com.br).
+    # Só a tag `v*` chega ao site. Push na `main` ou na `develop` roda a
+    # qualidade e publica a imagem, sem mexer na VPS (veja o job `deploy`).
     branches: [main, develop]
     tags: ['v*']
   # Permite subir um commit específico à mão (rollback, ou deploy fora do
@@ -135,7 +136,10 @@ jobs:
     name: Deploy na VPS
     runs-on: ubuntu-latest
     needs: imagens
-    if: ${{ inputs.pular_deploy != true }}
+    # Só uma versão (tag `v*`) ou um disparo à mão publica no site. Se a `main`
+    # e a `develop` também publicassem, o primeiro push depois de um lançamento
+    # trocaria a versão citável no ar por uma "versão de desenvolvimento".
+    if: ${{ (startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch') && inputs.pular_deploy != true }}
 
     permissions:
       contents: read
