@@ -48,8 +48,8 @@
             <li><a href="{% url 'web:enviar' %}" {% if nome == 'enviar' %}aria-current="page"{% endif %}>Enviar</a></li>
             <li><a href="{% url 'web:extrator' %}" {% if '/extrator' in request.path %}aria-current="page"{% endif %}>Extrator</a></li>
             {% endif %}
-            <li><a href="{% url 'web:o_que_e_neologismo' %}" {% if nome == 'o_que_e_neologismo' %}aria-current="page"{% endif %}>O que é um neologismo?</a></li>
             <li><a href="{% url 'web:sobre' %}" {% if nome == 'sobre' %}aria-current="page"{% endif %}>Sobre</a></li>
+            <li><a href="{% url 'web:o_que_e_neologismo' %}" {% if nome == 'o_que_e_neologismo' %}aria-current="page"{% endif %}>O que é um neologismo?</a></li>
             <li><a href="{% url 'blog:lista' %}" {% if request.resolver_match.app_name == 'blog' and 'admin-painel' not in request.path %}aria-current="page"{% endif %}>Blog</a></li>
             <li><a href="{% url 'web:equipe' %}" {% if nome == 'equipe' %}aria-current="page"{% endif %}>Equipe</a></li>
             <li class="submenu" data-submenu>
@@ -127,8 +127,8 @@
       <nav aria-label="O projeto">
         <h2>O projeto</h2>
         <ul>
-          <li><a href="{% url 'web:o_que_e_neologismo' %}">O que é um neologismo?</a></li>
           <li><a href="{% url 'web:sobre' %}">Sobre</a></li>
+          <li><a href="{% url 'web:o_que_e_neologismo' %}">O que é um neologismo?</a></li>
           <li><a href="{% url 'blog:lista' %}">Blog</a></li>
           <li><a href="{% url 'web:equipe' %}">Equipe</a></li>
           <li><a href="{% url 'web:publicacoes' %}">Publicações do Neoscópio</a></li>

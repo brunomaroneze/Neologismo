@@ -9,7 +9,7 @@
       <h1 class="destaque__titulo">O brasileiro precisa ser estudado.<br><em>As palavras que ele cria também.</em></h1>
       <p class="destaque__lead">Explore e discuta os neologismos que moldam o português do nosso tempo.</p>
       <div class="botoes">
-        <a class="botao botao--claro" href="{% url 'web:o_que_e_neologismo' %}">O que é um neologismo?</a>
+        <a class="botao botao--contorno-claro" href="{% url 'web:o_que_e_neologismo' %}">O que é um neologismo?</a>
         {% if not site_restrito %}<a class="botao botao--contorno-claro" href="{% url 'web:enviar' %}">Enviar uma palavra</a>{% endif %}
       </div>
     </div>
