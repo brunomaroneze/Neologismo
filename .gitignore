@@ -37,3 +37,8 @@ TAREFAS.md
 backend/detector/dados/volp.txt.gz
 # Córpus EXC e NEO (textos jornalísticos) e códigos de coleta; ficam só locais.
 backend/neologismo/data/corpus/
+
+# --- Só locais ---
+# Planilha da carga inicial (traz nomes de colaboradores) e notas de trabalho.
+backend/neologismo/data/BancoDeNeologismos.csv
+backend/neologismo/data/CLAUDE.md
