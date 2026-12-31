@@ -9,11 +9,19 @@ version: 2
 #
 # Tudo agrupado por ecossistema e semanal: um PR por semana por área, em vez
 # de quinze PRs soltos que ninguém revisa.
+#
+# Os PRs vão para a `develop` (target-branch), para passarem pelo ambiente de
+# teste antes de chegar à `main`. Duas observações:
+#   - o Dependabot lê este arquivo na branch padrão (`main`): uma mudança aqui
+#     só passa a valer quando chega lá;
+#   - as atualizações de segurança ignoram o target-branch e continuam sendo
+#     abertas contra a `main`.
 
 updates:
   # --- Backend (pip) ---
   - package-ecosystem: pip
     directory: /backend
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -41,6 +49,7 @@ updates:
   # --- Actions usadas nos workflows ---
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -56,6 +65,7 @@ updates:
   - package-ecosystem: docker
     directories:
       - /backend
+    target-branch: develop
     schedule:
       interval: weekly
       day: monday
@@ -63,3 +73,10 @@ updates:
       timezone: America/Sao_Paulo
     commit-message:
       prefix: 'deps(docker)'
+    ignore:
+      # Trocar a versão do Python (3.13 -> 3.14, 3.15...) é decisão manual: o
+      # spaCy e suas dependências demoram a dar suporte às versões novas, e o
+      # CI testa com a mesma versão da imagem. Ao mudar, altere juntos o
+      # Dockerfile e o `python-version` do ci.yml.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
