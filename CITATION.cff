@@ -12,7 +12,7 @@ abstract: >-
   uso da equipe. Projeto da Universidade Federal do Espírito Santo (UFES) e da
   Universidade Federal da Grande Dourados (UFGD). Código sob a licença
   AGPL-3.0; textos e verbetes sob a licença CC BY 4.0.
-# Autoria: os dois coordenadores do projeto. Os demais integrantes aparecem
+# Autoria: os dois coordenadores do projeto e o programador. Os demais integrantes aparecem
 # na página Equipe do site (backend/web/data/equipe.json).
 authors:
   # O "de" fica em given-names porque o Zenodo ignora o campo name-particle.
@@ -24,6 +24,10 @@ authors:
     family-names: Maroneze
     affiliation: Universidade Federal da Grande Dourados
     orcid: https://orcid.org/0000-0002-2821-9448
+  - given-names: João Victor C.
+    family-names: Ifran
+    affiliation: Universidade Federal da Grande Dourados
+    orcid: https://orcid.org/0009-0009-5792-4507
 repository-code: https://github.com/brunomaroneze/Neologismo
 url: https://www.neoscopio.com.br
 # Licença do código (arquivo LICENSE). Os textos e os verbetes estão sob a

@@ -10,6 +10,7 @@ Como lançar uma versão: [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
 ### Adicionado
 
 - DOI do Zenodo no `CITATION.cff` e no README.
+- João Victor C. Ifran entre os autores do `CITATION.cff`.
 
 ## [1.0.0] - 2026-12-31
 
