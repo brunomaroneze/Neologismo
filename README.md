@@ -3,6 +3,7 @@
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 [![Entrega](../../actions/workflows/cd.yml/badge.svg)](../../actions/workflows/cd.yml)
 [![CodeQL](../../actions/workflows/codeql.yml/badge.svg)](../../actions/workflows/codeql.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25846969.svg)](https://doi.org/10.5281/zenodo.25846969)
 
 Banco de neologismos do português brasileiro. Qualquer
 pessoa cadastrada envia uma palavra; a equipe modera; o que é aprovado entra

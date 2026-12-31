@@ -15,8 +15,8 @@ abstract: >-
 # Autoria: os dois coordenadores do projeto. Os demais integrantes aparecem
 # na página Equipe do site (backend/web/data/equipe.json).
 authors:
-  - given-names: Ana Maria Ribeiro
-    name-particle: de
+  # O "de" fica em given-names porque o Zenodo ignora o campo name-particle.
+  - given-names: Ana Maria Ribeiro de
     family-names: Jesus
     affiliation: Universidade Federal do Espírito Santo
     orcid: https://orcid.org/0000-0001-5479-5564
@@ -35,5 +35,5 @@ keywords:
   - português brasileiro
   - linguística
   - neologia
-# Preencher com o concept DOI depois da primeira versão no Zenodo:
-# doi: 10.5281/zenodo.XXXXXXX
+# Concept DOI do Zenodo: vale para todas as versões e abre a mais nova.
+doi: 10.5281/zenodo.25846969
