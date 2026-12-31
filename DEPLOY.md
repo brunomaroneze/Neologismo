@@ -372,8 +372,8 @@ tudo isso: o workflow `.github/workflows/cd.yml`.
 ### O que ele faz
 
 ```
-push na main/develop  ->  Qualidade  ->  Publicar imagens  ->  Deploy na VPS  ->  Verificação
-                  (ci.yml)       (GHCR)               (ssh)              (curl)
+tag v* (ou à mão)  ->  Qualidade  ->  Publicar imagens  ->  Deploy na VPS  ->  Verificação
+                       (ci.yml)       (GHCR)               (ssh)              (curl)
 ```
 
 1. **Qualidade** — chama o `ci.yml` inteiro: lint, 82 testes do backend com
@@ -451,11 +451,10 @@ exatamente qual — ele não tenta conectar sem isso.
 
 ### Como disparar
 
-- **Automático:** todo push na `main` ou na `develop`. Hoje as duas publicam
-  no mesmo `DOMINIO` (o ambiente de teste); quando existir um servidor de
-  produção separado, a `main` precisa de variáveis próprias.
-- **Versão marcada:** uma tag `v*` (ex. `v1.2.0`) também publica a imagem
-  como `1.2.0`, `1.2` e `latest`.
+- **Versão marcada:** uma tag `v*` (ex. `v1.2.0`) publica no site e marca a
+  imagem como `1.2.0`, `1.2` e `latest`. É o caminho normal.
+- **Push na `main` ou na `develop`:** roda a qualidade e publica a imagem, mas
+  **não** mexe na VPS.
 - **À mão:** aba **Actions > Entrega > Run workflow**, escolhendo o branch ou
   a tag. A opção *"Só publicar as imagens"* constrói sem mexer na VPS.
 

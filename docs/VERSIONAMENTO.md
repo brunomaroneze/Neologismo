@@ -48,6 +48,9 @@ build-args (`VERSAO`, `COMMIT`).
 4. O Zenodo percebe o Release e arquiva a versão em alguns minutos, com um
    DOI só dela.
 
+Push na `main` ou na `develop` não publica no site: só a tag (ou um disparo à
+mão da Entrega) muda o que está no ar.
+
 Se algum passo da Entrega falhar, o Release não é criado e o Zenodo não
 arquiva nada: corrija, apague a tag (`git push --delete origin v1.0.0`;
 `git tag -d v1.0.0`) e crie de novo.
@@ -69,7 +72,8 @@ Precisa ser feito pelo dono do repositório no GitHub (brunomaroneze).
    - acrescentar o selo no README:
      `[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)`;
    - definir `DOI=10.5281/zenodo.XXXXXXX` no `.env` da VPS e rodar a Entrega
-     de novo (ou `docker compose up -d`), para o DOI aparecer no rodapé.
+     de novo à mão, escolhendo a tag `v1.0.0` (e não a `main`, que poria no
+     ar uma versão de desenvolvimento), para o DOI aparecer no rodapé.
 
 Os autores, o título e o resumo do registro no Zenodo vêm do
 [CITATION.cff](../CITATION.cff). Revise-o antes da primeira versão: a lista de

@@ -102,7 +102,8 @@ Duas workflows, encadeadas:
 | Compose | os três arquivos de Compose são válidos |
 | Imagens | a imagem Docker de produção compila |
 
-**`cd.yml` — entrega.** Roda em push na `main` ou na `develop`, em tag `v*` ou à mão:
+**`cd.yml` — entrega.** Roda inteira em tag `v*` ou à mão. Em push na `main` ou
+na `develop`, para depois de publicar a imagem, sem mexer no site:
 
 ```
 Qualidade  ->  Publicar imagens  ->  Deploy na VPS  ->  Verificação

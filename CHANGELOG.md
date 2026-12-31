@@ -7,8 +7,9 @@ Como lançar uma versão: [docs/VERSIONAMENTO.md](docs/VERSIONAMENTO.md).
 
 ## [Não lançado]
 
-Tudo o que está no ar em teste.neoscopio.com.br. Vira a **1.0.0** quando o site
-passar para www.neoscopio.com.br.
+## [1.0.0] - 2026-12-31
+
+Primeira versão numerada, no ar em www.neoscopio.com.br.
 
 ### Adicionado
 
@@ -26,3 +27,5 @@ passar para www.neoscopio.com.br.
   site, e não mais pelo Google Fonts: o IP dos visitantes deixa de ser
   enviado ao Google. A política de privacidade foi atualizada.
 - Equipe: funções atualizadas e instituição de cada integrante.
+- Só as tags `v*` (ou um disparo à mão) publicam no site; push na `main` e na
+  `develop` não altera mais o que está no ar.
